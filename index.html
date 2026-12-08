@@ -1,0 +1,165 @@
+---
+layout: null
+---
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ site.title }} — Georreferenciamento INCRA/SIGEF &amp; SIRGAS 2000</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">SIGEF BR</div>
+        <div>
+          <h1>SIGEF Studio BR</h1>
+          <p>Engenharia Cartográfica e de Agrimensura · SIRGAS 2000 · INCRA/SIGEF</p>
+        </div>
+      </div>
+      <div class="nav-badges">
+        <span class="pill pill-accent">Ruby + Jekyll + PostgreSQL</span>
+        <span class="pill">AWS Amplify Free Tier</span>
+        <span class="pill">#workplace-efficiency</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Imóveis no Banco (PostgreSQL)</div>
+        <div class="kpi-value">{{ site.data.summary.total_properties }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Conformes INCRA/SIGEF</div>
+        <div class="kpi-value">{{ site.data.summary.compliant_count }} / {{ site.data.summary.total_properties }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Área Total Georreferenciada</div>
+        <div class="kpi-value">{{ site.data.summary.total_area_ha }} ha</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Vértices Auditados (SIRGAS 2000)</div>
+        <div class="kpi-value">{{ site.data.summary.total_vertices }}</div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <aside>
+        <section class="panel">
+          <h2>Imóveis Rurais (PostgreSQL)</h2>
+          <div class="property-list">
+            {% for prop in site.data.properties %}
+            <button class="property-btn" data-slug="{{ prop.slug }}">
+              <div class="property-title">{{ prop.name }}</div>
+              <div class="property-meta">{{ prop.municipality }}/{{ prop.state_uf }} · Fuso {{ prop.utm_zone }}{{ prop.hemisphere }} · {{ prop.area_ha }} ha</div>
+              {% if prop.sigef_compliant %}
+              <span class="status-badge status-ok">SIGEF OK</span>
+              {% else %}
+              <span class="status-badge status-err">PENDÊNCIA</span>
+              {% endif %}
+            </button>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>Simulador / Importador CSV</h3>
+          <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0;">
+            Edite ou cole vértices no formato:<br />
+            <code>CODIGO,LAT,LON,ALT,SIGMA_X,SIGMA_Y,TIPO(LA1/LN1/LI1),CONFRONTANTE</code>
+          </p>
+          <div class="form-grid">
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);">Nome do Imóvel</label>
+              <input id="custom-name" type="text" />
+            </div>
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);">Fuso UTM (Brasil: 18–25)</label>
+              <select id="custom-zone">
+                <option value="18">18S</option>
+                <option value="19">19S</option>
+                <option value="20">20S</option>
+                <option value="21">21S</option>
+                <option value="22">22S</option>
+                <option value="23" selected>23S</option>
+                <option value="24">24S</option>
+                <option value="25">25S</option>
+              </select>
+            </div>
+          </div>
+          <textarea id="csv-input" class="code-input"></textarea>
+          <div class="toolbar" style="margin-top:0.75rem;">
+            <button id="btn-recalc" class="btn btn-primary" style="width:100%;">Calcular UTM, Área &amp; Validar SIGEF</button>
+          </div>
+        </section>
+      </aside>
+
+      <div>
+        <section class="panel">
+          <h2 id="prop-title">Carregando imóvel...</h2>
+          <p id="prop-subtitle" style="font-size:0.84rem;color:var(--muted);margin-top:-0.4rem;"></p>
+
+          <div class="metrics-row">
+            <div class="metric-box"><span>Área (Hectares)</span><strong id="m-area-ha">-</strong></div>
+            <div class="metric-box"><span>Área (Alqueire SP)</span><strong id="m-area-alq">-</strong></div>
+            <div class="metric-box"><span>Perímetro</span><strong id="m-perimeter">-</strong></div>
+            <div class="metric-box"><span>Status INCRA/SIGEF</span><div id="m-status">-</div></div>
+          </div>
+
+          <div id="issues-box"></div>
+          <div id="map"></div>
+        </section>
+
+        <section class="panel">
+          <h3>Planilha de Vértices, Azimutes e Tolerâncias (GRS80 / SIRGAS 2000)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vértice</th>
+                  <th>Este (E)</th>
+                  <th>Norte (N)</th>
+                  <th>Alt</th>
+                  <th>Precisão (σh)</th>
+                  <th>Azimute</th>
+                  <th>Distância</th>
+                  <th>Confrontante</th>
+                </tr>
+              </thead>
+              <tbody id="vertices-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>
+            <span>Memorial Descritivo Automático</span>
+            <span class="toolbar" style="margin:0;">
+              <button id="btn-copy-memorial" class="btn">Copiar Memorial</button>
+              <button id="btn-export-memorial" class="btn">Baixar .TXT</button>
+              <button id="btn-export-csv" class="btn">Planilha SIGEF .CSV</button>
+              <button id="btn-export-geojson" class="btn btn-primary">Exportar GeoJSON</button>
+            </span>
+          </h3>
+          <div id="memorial-output" class="memorial-box"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    SIGEF Studio BR · Desenvolvido em Ruby (Jekyll) + PostgreSQL (<code>geo_agrimensura_br</code>) · Implantado no AWS Amplify Free Tier
+  </footer>
+
+  <script>
+    window.SIGEF_PROPERTIES = {{ site.data.properties | jsonify }};
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ '/assets/js/sigef-app.js' | relative_url }}"></script>
+</body>
+</html>

@@ -1,0 +1,393 @@
+// SIGEF Studio BR — Motor Geodésico Client-Side (SIRGAS 2000 / GRS80 / INCRA-SIGEF)
+(function () {
+  const GRS80_A = 6378137.0;
+  const GRS80_F = 1.0 / 298.257222101;
+  const GRS80_E2 = GRS80_F * (2.0 - GRS80_F);
+  const GRS80_EP2 = GRS80_E2 / (1.0 - GRS80_E2);
+  const UTM_K0 = 0.9996;
+
+  const TOLERANCES = {
+    LA1: 0.50,
+    LN1: 3.00,
+    LI1: 7.50
+  };
+
+  function degToRad(d) { return (d * Math.PI) / 180.0; }
+  function radToDeg(r) { return (r * 180.0) / Math.PI; }
+
+  function formatDms(val, isLat) {
+    const hemi = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'W');
+    const abs = Math.abs(val);
+    const d = Math.floor(abs);
+    const remM = (abs - d) * 60;
+    const m = Math.floor(remM);
+    const s = (remM - m) * 60;
+    return `${String(d).padStart(2, '0')}°${String(m).padStart(2, '0')}'${s.toFixed(2).padStart(5, '0')}"${hemi}`;
+  }
+
+  function formatAzimuthDms(az) {
+    const norm = ((az % 360) + 360) % 360;
+    const d = Math.floor(norm);
+    const remM = (norm - d) * 60;
+    const m = Math.floor(remM);
+    const s = (remM - m) * 60;
+    return `${String(d).padStart(3, '0')}°${String(m).padStart(2, '0')}'${s.toFixed(1).padStart(4, '0')}"`;
+  }
+
+  function latLonToUtm(latDeg, lonDeg, forcedZone) {
+    const zone = forcedZone || Math.floor((lonDeg + 180) / 6) + 1;
+    const lat = degToRad(latDeg);
+    const lon = degToRad(lonDeg);
+    const lon0 = degToRad((zone - 1) * 6 - 180 + 3);
+
+    const sinLat = Math.sin(lat);
+    const cosLat = Math.cos(lat);
+    const tanLat = Math.tan(lat);
+
+    const N = GRS80_A / Math.sqrt(1 - GRS80_E2 * sinLat * sinLat);
+    const T = tanLat * tanLat;
+    const C = GRS80_EP2 * cosLat * cosLat;
+    const A = cosLat * (lon - lon0);
+
+    const e4 = GRS80_E2 * GRS80_E2;
+    const e6 = e4 * GRS80_E2;
+    const M = GRS80_A * (
+      (1 - GRS80_E2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * lat -
+      (3 * GRS80_E2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * lat) +
+      (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * lat) -
+      (35 * e6 / 3072) * Math.sin(6 * lat)
+    );
+
+    const easting = UTM_K0 * N * (
+      A +
+      ((1 - T + C) * Math.pow(A, 3)) / 6 +
+      ((5 - 18 * T + T * T + 72 * C - 58 * GRS80_EP2) * Math.pow(A, 5)) / 120
+    ) + 500000;
+
+    let northing = UTM_K0 * (
+      M + N * tanLat * (
+        (A * A) / 2 +
+        ((5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4)) / 24 +
+        ((61 - 58 * T + T * T + 600 * C - 330 * GRS80_EP2) * Math.pow(A, 6)) / 720
+      )
+    );
+    if (latDeg < 0) northing += 10000000;
+
+    return {
+      easting: Number(easting.toFixed(3)),
+      northing: Number(northing.toFixed(3)),
+      zone
+    };
+  }
+
+  function analyzeProperty(prop, rawVertices) {
+    const zone = Number(prop.utm_zone) || 23;
+    const vertices = rawVertices.map((v, idx) => {
+      const lat = Number(v.latitude);
+      const lon = Number(v.longitude);
+      const utm = latLonToUtm(lat, lon, zone);
+      const sx = Number(v.sigma_x || 0.15);
+      const sy = Number(v.sigma_y || 0.15);
+      const sigmaH = Number(Math.hypot(sx, sy).toFixed(3));
+      const limitType = (v.limit_type || 'LA1').toUpperCase();
+      const maxTol = TOLERANCES[limitType] || 0.50;
+      return {
+        ...v,
+        seq_order: v.seq_order || idx + 1,
+        latitude: lat,
+        longitude: lon,
+        altitude: Number(v.altitude || 0),
+        easting: utm.easting,
+        northing: utm.northing,
+        sigma_x: sx,
+        sigma_y: sy,
+        sigma_h: sigmaH,
+        limit_type: limitType,
+        max_tolerance_m: maxTol,
+        within_tolerance: sigmaH <= maxTol,
+        lat_dms: formatDms(lat, true),
+        lon_dms: formatDms(lon, false)
+      };
+    });
+
+    const segments = vertices.map((v1, i) => {
+      const v2 = vertices[(i + 1) % vertices.length];
+      const de = v2.easting - v1.easting;
+      const dn = v2.northing - v1.northing;
+      const dist = Math.hypot(de, dn);
+      const az = ((radToDeg(Math.atan2(de, dn)) % 360) + 360) % 360;
+      return {
+        from_code: v1.code,
+        to_code: v2.code,
+        distance_m: Number(dist.toFixed(2)),
+        azimuth_deg: Number(az.toFixed(4)),
+        azimuth_dms: formatAzimuthDms(az),
+        limit_type: v1.limit_type,
+        confrontante: v1.confrontante || 'Confrontante não informado'
+      };
+    });
+
+    let sum = 0;
+    for (let i = 0; i < vertices.length; i++) {
+      const v1 = vertices[i];
+      const v2 = vertices[(i + 1) % vertices.length];
+      sum += v1.easting * v2.northing - v2.easting * v1.northing;
+    }
+    const areaM2 = vertices.length >= 3 ? Number((Math.abs(sum) / 2).toFixed(2)) : 0;
+    const areaHa = Number((areaM2 / 10000).toFixed(4));
+    const areaAlq = Number((areaM2 / 24200).toFixed(4));
+    const perimeterM = Number(segments.reduce((acc, s) => acc + s.distance_m, 0).toFixed(2));
+
+    const issues = [];
+    if (vertices.length < 3) issues.push('Polígono exige no mínimo 3 vértices.');
+    vertices.forEach((v) => {
+      if (!v.within_tolerance) {
+        issues.push(`Vértice ${v.code} excede tolerância ${v.limit_type} (${v.sigma_h}m > ${v.max_tolerance_m}m).`);
+      }
+    });
+
+    const memorialLines = [];
+    if (vertices.length > 0) {
+      const first = vertices[0];
+      memorialLines.push(
+        `MEMORIAL DESCRITIVO — GEORREFERENCIAMENTO DE IMÓVEL RURAL (INCRA / SIGEF)\n` +
+        `Imóvel: ${prop.name} | SNCR: ${prop.sncr_code}\n` +
+        `Matrícula: ${prop.matricula}\n` +
+        `Município/UF: ${prop.municipality}/${prop.state_uf}\n` +
+        `Proprietário(a): ${prop.owner_name}\n` +
+        `Responsável Técnico: ${prop.rt_name} (${prop.rt_crea})\n` +
+        `Sistema Geodésico: ${prop.datum || 'SIRGAS 2000'} | Projeção UTM Fuso ${zone}${prop.hemisphere || 'S'}\n` +
+        `Área Total: ${areaHa.toFixed(4)} ha (${areaM2.toFixed(2)} m²) | Perímetro: ${perimeterM.toFixed(2)} m\n`
+      );
+      let desc = `Inicia-se a descrição deste perímetro no vértice ${first.code}, de coordenadas N ${first.northing.toFixed(3)} m e E ${first.easting.toFixed(3)} m (Lat ${first.lat_dms}, Lon ${first.lon_dms}, Alt ${first.altitude.toFixed(2)} m);`;
+      segments.forEach((seg, idx) => {
+        const dest = vertices[(idx + 1) % vertices.length];
+        const conn = idx === segments.length - 1 ? 'fechando assim o perímetro no vértice inicial' : 'até o vértice';
+        desc += ` deste, segue confrontando com ${seg.confrontante}, com azimute plano de ${seg.azimuth_dms} e distância de ${seg.distance_m.toFixed(2)} m, ${conn} ${dest.code} (N ${dest.northing.toFixed(3)} m, E ${dest.easting.toFixed(3)} m);`;
+      });
+      desc += ' Todas as coordenadas aqui descritas encontram-se georreferenciadas ao Sistema Geodésico Brasileiro (SIRGAS 2000).';
+      memorialLines.push(desc);
+    }
+
+    return {
+      ...prop,
+      vertices,
+      segments,
+      area_m2: areaM2,
+      area_ha: areaHa,
+      area_alqueire_sp: areaAlq,
+      perimeter_m: perimeterM,
+      sigef_compliant: issues.length === 0,
+      issues,
+      memorial_text: memorialLines.join('\n')
+    };
+  }
+
+  // Inicialização UI + Mapa Leaflet
+  const properties = window.SIGEF_PROPERTIES || [];
+  let activeProp = properties[0] || null;
+  let map = null;
+  let polygonLayer = null;
+  let markersLayer = null;
+
+  function initMap() {
+    if (!window.L) return;
+    map = L.map('map').setView([-18.5, -48.5], 5);
+    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    });
+    const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Esri World Imagery'
+    });
+    sat.addTo(map);
+    L.control.layers({ 'Satélite (Esri)': sat, 'Mapa (OSM)': osm }).addTo(map);
+    polygonLayer = L.layerGroup().addTo(map);
+    markersLayer = L.layerGroup().addTo(map);
+  }
+
+  function renderProperty(prop) {
+    if (!prop) return;
+    activeProp = prop;
+
+    document.getElementById('prop-title').textContent = `${prop.name} (${prop.municipality}/${prop.state_uf})`;
+    document.getElementById('prop-subtitle').textContent = `${prop.sncr_code} · ${prop.matricula} · Fuso ${prop.utm_zone}${prop.hemisphere || 'S'} (${prop.datum || 'SIRGAS 2000'})`;
+    document.getElementById('m-area-ha').textContent = `${Number(prop.area_ha).toFixed(4)} ha`;
+    document.getElementById('m-area-alq').textContent = `${Number(prop.area_alqueire_sp).toFixed(4)} alq`;
+    document.getElementById('m-perimeter').textContent = `${Number(prop.perimeter_m).toFixed(2)} m`;
+    document.getElementById('m-status').innerHTML = prop.sigef_compliant
+      ? '<span class="status-badge status-ok">APROVADO INCRA/SIGEF</span>'
+      : '<span class="status-badge status-err">PENDÊNCIA DE PRECISÃO</span>';
+
+    const issuesEl = document.getElementById('issues-box');
+    if (prop.issues && prop.issues.length > 0) {
+      issuesEl.innerHTML = `<ul class="alert-list">${prop.issues.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+    } else {
+      issuesEl.innerHTML = '';
+    }
+
+    // Tabela de vértices e segmentos
+    const tbody = document.getElementById('vertices-tbody');
+    tbody.innerHTML = prop.vertices.map((v, idx) => {
+      const seg = prop.segments[idx] || {};
+      const badge = v.within_tolerance
+        ? '<span class="status-badge status-ok">OK</span>'
+        : '<span class="status-badge status-err">EXCEDE</span>';
+      return `<tr>
+        <td><strong>${v.code}</strong></td>
+        <td>${Number(v.easting).toFixed(3)}</td>
+        <td>${Number(v.northing).toFixed(3)}</td>
+        <td>${Number(v.altitude).toFixed(2)} m</td>
+        <td>${v.limit_type} (σ=${Number(v.sigma_h).toFixed(2)}m) ${badge}</td>
+        <td>${seg.azimuth_dms || '-'}</td>
+        <td>${seg.distance_m ? `${Number(seg.distance_m).toFixed(2)} m` : '-'}</td>
+        <td>${v.confrontante}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('memorial-output').textContent = prop.memorial_text;
+
+    // Preencher editor CSV com os vértices atuais
+    const csvLines = prop.vertices.map((v) =>
+      `${v.code},${v.latitude},${v.longitude},${v.altitude},${v.sigma_x},${v.sigma_y},${v.limit_type},${v.confrontante}`
+    );
+    document.getElementById('csv-input').value = csvLines.join('\n');
+    document.getElementById('custom-name').value = prop.name;
+    document.getElementById('custom-zone').value = prop.utm_zone;
+
+    // Atualizar botões ativos
+    document.querySelectorAll('.property-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.slug === prop.slug);
+    });
+
+    // Atualizar mapa
+    if (map && prop.vertices.length > 0) {
+      polygonLayer.clearLayers();
+      markersLayer.clearLayers();
+      const latlngs = prop.vertices.map((v) => [Number(v.latitude), Number(v.longitude)]);
+      const poly = L.polygon(latlngs, {
+        color: prop.sigef_compliant ? '#10b981' : '#ef4444',
+        weight: 3,
+        fillOpacity: 0.22
+      }).addTo(polygonLayer);
+
+      prop.vertices.forEach((v) => {
+        L.circleMarker([Number(v.latitude), Number(v.longitude)], {
+          radius: 6,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: v.within_tolerance ? '#10b981' : '#ef4444',
+          fillOpacity: 1
+        })
+          .bindPopup(`<strong>${v.code}</strong><br>E: ${v.easting} | N: ${v.northing}<br>σh: ${v.sigma_h}m (${v.limit_type})<br>${v.confrontante}`)
+          .addTo(markersLayer);
+      });
+      map.fitBounds(poly.getBounds(), { padding: [30, 30] });
+    }
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initMap();
+    if (activeProp) renderProperty(activeProp);
+
+    document.querySelectorAll('.property-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = properties.find((p) => p.slug === btn.dataset.slug);
+        if (found) renderProperty(found);
+      });
+    });
+
+    document.getElementById('btn-recalc').addEventListener('click', () => {
+      const raw = document.getElementById('csv-input').value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      const parsedVertices = lines.map((line, idx) => {
+        const parts = line.split(',').map((s) => s.trim());
+        return {
+          seq_order: idx + 1,
+          code: parts[0] || `V-${idx + 1}`,
+          latitude: parseFloat(parts[1]),
+          longitude: parseFloat(parts[2]),
+          altitude: parseFloat(parts[3] || '0'),
+          sigma_x: parseFloat(parts[4] || '0.15'),
+          sigma_y: parseFloat(parts[5] || '0.15'),
+          limit_type: (parts[6] || 'LA1').toUpperCase(),
+          confrontante: parts.slice(7).join(', ') || 'Confrontante'
+        };
+      }).filter((v) => !Number.isNaN(v.latitude) && !Number.isNaN(v.longitude));
+
+      const base = activeProp || {
+        slug: 'simulacao-custom',
+        sncr_code: 'SIMULACAO-001',
+        matricula: 'Em Processamento',
+        municipality: 'Brasil',
+        state_uf: 'BR',
+        owner_name: 'Produtor Rural',
+        rt_name: 'Eng. Cartógrafo',
+        rt_crea: 'CREA-BR',
+        datum: 'SIRGAS 2000',
+        hemisphere: 'S'
+      };
+      const updated = analyzeProperty({
+        ...base,
+        name: document.getElementById('custom-name').value || base.name,
+        utm_zone: Number(document.getElementById('custom-zone').value) || 23
+      }, parsedVertices);
+      renderProperty(updated);
+    });
+
+    document.getElementById('btn-copy-memorial').addEventListener('click', async () => {
+      if (!activeProp) return;
+      await navigator.clipboard.writeText(activeProp.memorial_text);
+      const btn = document.getElementById('btn-copy-memorial');
+      btn.textContent = 'Copiado!';
+      setTimeout(() => { btn.textContent = 'Copiar Memorial'; }, 1800);
+    });
+
+    document.getElementById('btn-export-memorial').addEventListener('click', () => {
+      if (!activeProp) return;
+      downloadFile(`${activeProp.slug || 'imovel'}-memorial.txt`, activeProp.memorial_text, 'text/plain;charset=utf-8');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (!activeProp) return;
+      const header = 'vertice,latitude,longitude,easting_utm,northing_utm,altitude_m,sigma_h_m,tipo_limite,confrontante';
+      const rows = activeProp.vertices.map((v) =>
+        `${v.code},${v.latitude},${v.longitude},${v.easting},${v.northing},${v.altitude},${v.sigma_h},${v.limit_type},"${v.confrontante}"`
+      );
+      downloadFile(`${activeProp.slug || 'imovel'}-sigef.csv`, [header, ...rows].join('\n'), 'text/csv;charset=utf-8');
+    });
+
+    document.getElementById('btn-export-geojson').addEventListener('click', () => {
+      if (!activeProp || activeProp.vertices.length < 3) return;
+      const coords = activeProp.vertices.map((v) => [Number(v.longitude), Number(v.latitude)]);
+      coords.push(coords[0]);
+      const geojson = {
+        type: 'FeatureCollection',
+        features: [{
+          type: 'Feature',
+          properties: {
+            name: activeProp.name,
+            sncr_code: activeProp.sncr_code,
+            datum: activeProp.datum,
+            utm_zone: activeProp.utm_zone,
+            area_ha: activeProp.area_ha,
+            perimeter_m: activeProp.perimeter_m,
+            sigef_compliant: activeProp.sigef_compliant
+          },
+          geometry: { type: 'Polygon', coordinates: [coords] }
+        }]
+      };
+      downloadFile(`${activeProp.slug || 'imovel'}.geojson`, JSON.stringify(geojson, null, 2), 'application/geo+json');
+    });
+  });
+})();

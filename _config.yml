@@ -1,0 +1,17 @@
+title: SIGEF Studio BR
+description: Plataforma de Georreferenciamento de Imóveis Rurais, Validação Topográfica (INCRA/SIGEF) e Memorial Descritivo Automático em SIRGAS 2000.
+lang: pt-BR
+baseurl: ""
+url: ""
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - Rakefile
+  - bin/
+  - db/
+  - docs/
+  - lib/
+  - test/
+  - .env
+  - .env.example
+  - README.md
