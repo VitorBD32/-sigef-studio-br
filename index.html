@@ -6,6 +6,7 @@ layout: null
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self';" />
   <title>{{ site.title }} — Georreferenciamento INCRA/SIGEF &amp; SIRGAS 2000</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}" />
@@ -146,6 +147,113 @@ layout: null
             <div class="metric-box"><span data-i18n="adv_topo">Topologia &amp; Sentido INCRA</span><strong id="adv-topology">-</strong></div>
             <div class="metric-box"><span data-i18n="adv_rl">Reserva Legal Mínima</span><strong id="adv-rl">-</strong></div>
             <div class="metric-box"><span data-i18n="adv_mf">Enquadramento (Módulos Fiscais)</span><strong id="adv-mf">-</strong></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3 data-i18n="sec_multi">Suíte Multi-Engenharia (Civil · Ambiental · Hidrologia · Saneamento · Geologia)</h3>
+          <div class="tab-bar" role="tablist">
+            <button class="tab-btn active" data-tab="tab-earthwork" data-i18n="tab_earthwork">Topografia (Corte/Aterro)</button>
+            <button class="tab-btn" data-tab="tab-pavement" data-i18n="tab_pavement">Pavimentação (DNIT)</button>
+            <button class="tab-btn" data-tab="tab-civil" data-i18n="tab_civil">Construção Civil</button>
+            <button class="tab-btn" data-tab="tab-hydro" data-i18n="tab_hydro">Hidrologia</button>
+            <button class="tab-btn" data-tab="tab-sanitation" data-i18n="tab_sanitation">Saneamento</button>
+            <button class="tab-btn" data-tab="tab-geology" data-i18n="tab_geology">Geologia/Geotecnia</button>
+          </div>
+
+          <div id="tab-earthwork" class="tab-pane active">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_grade">Cota de Projeto / Greide (m)</label>
+                <input id="eng-grade" type="number" step="0.1" value="540.0" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_swell">Fator de Empolamento</label>
+                <input id="eng-swell" type="number" step="0.05" min="1.0" max="1.6" value="1.25" />
+              </div>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_cut">Volume de Corte</span><strong id="out-cut">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_fill">Volume de Aterro</span><strong id="out-fill">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_balance">Saldo (c/ Empolamento)</span><strong id="out-balance">-</strong></div>
+            </div>
+          </div>
+
+          <div id="tab-pavement" class="tab-pane">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_n">Tráfego Equivalente (Número N)</label>
+                <input id="eng-traffic-n" type="number" step="100000" min="10000" value="5000000" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_cbr">CBR do Subleito (%)</label>
+                <input id="eng-cbr" type="number" step="0.5" min="2" max="40" value="6" />
+              </div>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_pav_total">Espessura Total (DNER)</span><strong id="out-pav-total">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_pav_surf">Revestimento CBUQ</span><strong id="out-pav-surf">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_pav_base">Base Granular / Sub-base</span><strong id="out-pav-base">-</strong></div>
+            </div>
+          </div>
+
+          <div id="tab-civil" class="tab-pane">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_occ">Taxa de Ocupação (0.01–0.90)</label>
+                <input id="eng-occ" type="number" step="0.05" min="0.01" max="0.90" value="0.15" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_floors">Pavimentos</label>
+                <input id="eng-floors" type="number" min="1" max="30" value="1" />
+              </div>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_built">Área Construída Estimada</span><strong id="out-built">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_concrete">Concreto Estrutural</span><strong id="out-concrete">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_steel">Aço Estimado (CA-50)</span><strong id="out-steel">-</strong></div>
+            </div>
+          </div>
+
+          <div id="tab-hydro" class="tab-pane">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_runoff">Coeficiente de Escoamento (C)</label>
+                <input id="eng-c" type="number" step="0.05" min="0.1" max="0.95" value="0.45" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_rain">Intensidade Chuva (mm/h)</label>
+                <input id="eng-rain" type="number" step="5" min="10" max="300" value="110" />
+              </div>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_q_m3">Vazão de Pico (Método Racional)</span><strong id="out-q-m3">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_q_l">Vazão em Litros/seg</span><strong id="out-q-l">-</strong></div>
+            </div>
+          </div>
+
+          <div id="tab-sanitation" class="tab-pane">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_pop">População Atendida (hab)</label>
+                <input id="eng-pop" type="number" step="100" min="10" value="2500" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_slope">Declividade da Rede (m/m)</label>
+                <input id="eng-slope" type="number" step="0.001" min="0.001" max="0.2" value="0.005" />
+              </div>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_san_q">Vazão de Projeto (Esgoto)</span><strong id="out-san-q">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_san_dn">Diâmetro Comercial (Manning)</span><strong id="out-san-dn">-</strong></div>
+            </div>
+          </div>
+
+          <div id="tab-geology" class="tab-pane">
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_geo_slope">Declividade Máxima (Vértices)</span><strong id="out-geo-slope">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_geo_risk">Risco Geotécnico (NBR 11682)</span><strong id="out-geo-risk">-</strong></div>
+            </div>
           </div>
         </section>
 

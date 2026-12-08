@@ -12,6 +12,20 @@
     LI1: 7.50
   };
 
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeCsvCell(str) {
+    const s = String(str ?? '');
+    return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  }
+
   function degToRad(d) { return (d * Math.PI) / 180.0; }
   function radToDeg(r) { return (r * 180.0) / Math.PI; }
 
@@ -216,7 +230,21 @@
       btn_copy: 'Copiar Memorial', btn_txt: 'Baixar .TXT', btn_csv: 'Planilha SIGEF .CSV', btn_geojson: 'Exportar GeoJSON',
       status_ok: 'APROVADO INCRA/SIGEF', status_err: 'PENDÊNCIA DE PRECISÃO',
       topo_self: 'AUTO-INTERSEÇÃO', topo_cw: 'OK · SENTIDO HORÁRIO', topo_ccw: 'ANTI-HORÁRIO (INVERTER)',
-      mf_small: 'Pequena (≤ 4 MF)', mf_med: 'Média (4–15 MF)', mf_large: 'Grande (> 15 MF)'
+      mf_small: 'Pequena (≤ 4 MF)', mf_med: 'Média (4–15 MF)', mf_large: 'Grande (> 15 MF)',
+      sec_multi: 'Suíte Multi-Engenharia (Civil · Ambiental · Hidrologia · Saneamento · Geologia)',
+      tab_earthwork: 'Topografia (Corte/Aterro)', tab_pavement: 'Pavimentação (DNIT)', tab_civil: 'Construção Civil',
+      tab_hydro: 'Hidrologia', tab_sanitation: 'Saneamento', tab_geology: 'Geologia/Geotecnia',
+      lbl_grade: 'Cota de Projeto / Greide (m)', lbl_swell: 'Fator de Empolamento',
+      out_cut: 'Volume de Corte', out_fill: 'Volume de Aterro', out_balance: 'Saldo (c/ Empolamento)',
+      lbl_n: 'Tráfego Equivalente (Número N)', lbl_cbr: 'CBR do Subleito (%)',
+      out_pav_total: 'Espessura Total (DNER)', out_pav_surf: 'Revestimento CBUQ', out_pav_base: 'Base Granular / Sub-base',
+      lbl_occ: 'Taxa de Ocupação (0.01–0.90)', lbl_floors: 'Pavimentos',
+      out_built: 'Área Construída Estimada', out_concrete: 'Concreto Estrutural', out_steel: 'Aço Estimado (CA-50)',
+      lbl_runoff: 'Coeficiente de Escoamento (C)', lbl_rain: 'Intensidade Chuva (mm/h)',
+      out_q_m3: 'Vazão de Pico (Método Racional)', out_q_l: 'Vazão em Litros/seg',
+      lbl_pop: 'População Atendida (hab)', lbl_slope: 'Declividade da Rede (m/m)',
+      out_san_q: 'Vazão de Projeto (Esgoto)', out_san_dn: 'Diâmetro Comercial (Manning)',
+      out_geo_slope: 'Declividade Máxima (Vértices)', out_geo_risk: 'Risco Geotécnico (NBR 11682)'
     },
     en: {
       brand_sub: 'Cartographic & Surveying Engineering · SIRGAS 2000 · INCRA/SIGEF',
@@ -250,7 +278,21 @@
       btn_copy: 'Copy Memorial', btn_txt: 'Download .TXT', btn_csv: 'SIGEF Sheet .CSV', btn_geojson: 'Export GeoJSON',
       status_ok: 'INCRA/SIGEF APPROVED', status_err: 'ACCURACY ISSUE',
       topo_self: 'SELF-INTERSECTION', topo_cw: 'OK · CLOCKWISE', topo_ccw: 'COUNTER-CLOCKWISE (REVERSE)',
-      mf_small: 'Small (≤ 4 FM)', mf_med: 'Medium (4–15 FM)', mf_large: 'Large (> 15 FM)'
+      mf_small: 'Small (≤ 4 FM)', mf_med: 'Medium (4–15 FM)', mf_large: 'Large (> 15 FM)',
+      sec_multi: 'Multi-Engineering Suite (Civil · Environmental · Hydrology · Sanitation · Geology)',
+      tab_earthwork: 'Topography (Cut/Fill)', tab_pavement: 'Pavement (DNIT)', tab_civil: 'Civil Construction',
+      tab_hydro: 'Hydrology', tab_sanitation: 'Sanitation', tab_geology: 'Geology/Geotechnics',
+      lbl_grade: 'Target Design Grade (m)', lbl_swell: 'Swell Factor',
+      out_cut: 'Cut Volume', out_fill: 'Fill Volume', out_balance: 'Net Balance (Swelled)',
+      lbl_n: 'Equivalent Traffic (N)', lbl_cbr: 'Subgrade CBR (%)',
+      out_pav_total: 'Total Thickness (DNER)', out_pav_surf: 'Asphalt Surface', out_pav_base: 'Base / Sub-base',
+      lbl_occ: 'Occupancy Rate (0.01–0.90)', lbl_floors: 'Floors',
+      out_built: 'Estimated Built Area', out_concrete: 'Structural Concrete', out_steel: 'Estimated Steel (Rebar)',
+      lbl_runoff: 'Runoff Coefficient (C)', lbl_rain: 'Rainfall Intensity (mm/h)',
+      out_q_m3: 'Peak Flow (Rational Method)', out_q_l: 'Peak Flow (Liters/sec)',
+      lbl_pop: 'Population Served', lbl_slope: 'Sewer Slope (m/m)',
+      out_san_q: 'Design Flow (Sewage)', out_san_dn: 'Commercial Pipe (Manning)',
+      out_geo_slope: 'Max Slope (Vertices)', out_geo_risk: 'Geotechnical Risk (NBR 11682)'
     },
     es: {
       brand_sub: 'Ingeniería Cartográfica y Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
@@ -284,7 +326,21 @@
       btn_copy: 'Copiar Memoria', btn_txt: 'Descargar .TXT', btn_csv: 'Planilla SIGEF .CSV', btn_geojson: 'Exportar GeoJSON',
       status_ok: 'APROBADO INCRA/SIGEF', status_err: 'ERROR DE PRECISIÓN',
       topo_self: 'AUTO-INTERSECCIÓN', topo_cw: 'OK · SENTIDO HORARIO', topo_ccw: 'ANTIHORARIO (INVERTIR)',
-      mf_small: 'Pequeña (≤ 4 MF)', mf_med: 'Media (4–15 MF)', mf_large: 'Grande (> 15 MF)'
+      mf_small: 'Pequeña (≤ 4 MF)', mf_med: 'Media (4–15 MF)', mf_large: 'Grande (> 15 MF)',
+      sec_multi: 'Suite Multi-Ingeniería (Civil · Ambiental · Hidrología · Saneamiento · Geología)',
+      tab_earthwork: 'Topografía (Corte/Relleno)', tab_pavement: 'Pavimentación (DNIT)', tab_civil: 'Construcción Civil',
+      tab_hydro: 'Hidrología', tab_sanitation: 'Saneamiento', tab_geology: 'Geología/Geotecnia',
+      lbl_grade: 'Cota de Proyecto (m)', lbl_swell: 'Factor de Esponjamiento',
+      out_cut: 'Volumen de Corte', out_fill: 'Volumen de Relleno', out_balance: 'Saldo (Esponjado)',
+      lbl_n: 'Tráfico Equivalente (N)', lbl_cbr: 'CBR Subrasante (%)',
+      out_pav_total: 'Espesor Total (DNER)', out_pav_surf: 'Carpeta Asfáltica', out_pav_base: 'Base / Sub-base',
+      lbl_occ: 'Tasa de Ocupación (0.01–0.90)', lbl_floors: 'Pisos',
+      out_built: 'Área Construida Estimada', out_concrete: 'Hormigón Estructural', out_steel: 'Acero Estimado',
+      lbl_runoff: 'Coeficiente Escorrentía (C)', lbl_rain: 'Intensidad Lluvia (mm/h)',
+      out_q_m3: 'Caudal Pico (Método Racional)', out_q_l: 'Caudal (Litros/seg)',
+      lbl_pop: 'Población Servida', lbl_slope: 'Pendiente Colector (m/m)',
+      out_san_q: 'Caudal de Diseño', out_san_dn: 'Diámetro Comercial (Manning)',
+      out_geo_slope: 'Pendiente Máxima (Vértices)', out_geo_risk: 'Riesgo Geotécnico (NBR 11682)'
     }
   };
 
@@ -396,6 +452,90 @@
         : `<span class="status-badge status-err">${t('topo_ccw')}</span>`);
     document.getElementById('adv-rl').textContent = `${rlHa.toFixed(4)} ha (${Math.round(biomePct * 100)}%)`;
     document.getElementById('adv-mf').textContent = `${numMf.toFixed(2)} MF · ${mfClass}`;
+    updateMultiEngineering(prop);
+  }
+
+  function updateMultiEngineering(prop) {
+    if (!prop || !prop.vertices || prop.vertices.length === 0) return;
+    const verts = prop.vertices;
+    const segs = prop.segments || [];
+    const areaM2 = Number(prop.area_m2 || 0);
+    const areaHa = Number(prop.area_ha || 0);
+
+    // 1. Topografia: Corte e Aterro
+    const gradeInput = document.getElementById('eng-grade');
+    const meanAlt = verts.reduce((a, v) => a + Number(v.altitude || 0), 0) / verts.length;
+    if (gradeInput && !gradeInput.dataset.userEdited) {
+      gradeInput.value = meanAlt.toFixed(1);
+    }
+    const grade = parseFloat(gradeInput?.value || meanAlt);
+    const swell = Math.max(1.0, parseFloat(document.getElementById('eng-swell')?.value || '1.25'));
+    const cellArea = areaM2 / verts.length;
+    let cutM3 = 0;
+    let fillM3 = 0;
+    verts.forEach((v) => {
+      const diff = Number(v.altitude || 0) - grade;
+      if (diff >= 0) cutM3 += diff * cellArea;
+      else fillM3 += Math.abs(diff) * cellArea;
+    });
+    const balance = cutM3 * swell - fillM3;
+    document.getElementById('out-cut').textContent = `${cutM3.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} m³`;
+    document.getElementById('out-fill').textContent = `${fillM3.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} m³`;
+    document.getElementById('out-balance').textContent = `${balance >= 0 ? '+' : ''}${balance.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} m³`;
+
+    // 2. Pavimentacao (DNER/DNIT)
+    const nVal = Math.max(1e4, parseFloat(document.getElementById('eng-traffic-n')?.value || '5000000'));
+    const cbr = Math.max(2, parseFloat(document.getElementById('eng-cbr')?.value || '6'));
+    const hTotal = 77.67 * Math.pow(nVal, 0.0482) * Math.pow(cbr, -0.598);
+    const surf = nVal >= 1e7 ? 10.0 : (nVal >= 1e6 ? 7.5 : 5.0);
+    const base = Math.max(15.0, (hTotal - surf) * 0.45);
+    const subbase = Math.max(15.0, hTotal - surf - base);
+    document.getElementById('out-pav-total').textContent = `${hTotal.toFixed(1)} cm`;
+    document.getElementById('out-pav-surf').textContent = `${surf.toFixed(1)} cm`;
+    document.getElementById('out-pav-base').textContent = `${base.toFixed(1)} cm / ${subbase.toFixed(1)} cm`;
+
+    // 3. Construcao Civil
+    const occ = Math.min(0.9, Math.max(0.01, parseFloat(document.getElementById('eng-occ')?.value || '0.15')));
+    const floors = Math.max(1, parseInt(document.getElementById('eng-floors')?.value || '1', 10));
+    const builtM2 = areaM2 * occ * floors;
+    const concreteM3 = builtM2 * 0.18;
+    const steelKg = concreteM3 * 95.0;
+    document.getElementById('out-built').textContent = `${builtM2.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} m²`;
+    document.getElementById('out-concrete').textContent = `${concreteM3.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} m³`;
+    document.getElementById('out-steel').textContent = `${(steelKg / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} t`;
+
+    // 4. Hidrologia (Metodo Racional)
+    const runoffC = Math.min(0.95, Math.max(0.1, parseFloat(document.getElementById('eng-c')?.value || '0.45')));
+    const rain = Math.max(10, parseFloat(document.getElementById('eng-rain')?.value || '110'));
+    const qM3s = (runoffC * rain * (areaHa / 100.0)) / 3.6;
+    document.getElementById('out-q-m3').textContent = `${qM3s.toFixed(3)} m³/s`;
+    document.getElementById('out-q-l').textContent = `${(qM3s * 1000).toFixed(1)} L/s`;
+
+    // 5. Saneamento (Manning)
+    const pop = Math.max(10, parseFloat(document.getElementById('eng-pop')?.value || '2500'));
+    const slope = Math.max(0.001, parseFloat(document.getElementById('eng-slope')?.value || '0.005'));
+    const qSanLs = (pop * 160.0 * 0.80 * 1.2 * 1.5) / 86400.0;
+    const qSanM3s = Math.max(qSanLs / 1000.0, 0.0015);
+    const dM = Math.pow((qSanM3s * 0.013) / (0.3117 * Math.sqrt(slope)), 3.0 / 8.0);
+    const dn = [150, 200, 250, 300, 400, 500, 600, 800, 1000].find((d) => d >= dM * 1000 * 1.33) || 1000;
+    document.getElementById('out-san-q').textContent = `${qSanLs.toFixed(2)} L/s`;
+    document.getElementById('out-san-dn').textContent = `DN ${dn} mm`;
+
+    // 6. Geologia e Geotecnia
+    let maxSlopePct = 0;
+    verts.forEach((v1, idx) => {
+      const v2 = verts[(idx + 1) % verts.length];
+      const dist = Math.max(0.01, (segs[idx] && segs[idx].distance_m) || 1.0);
+      const slopePct = (Math.abs(Number(v2.altitude || 0) - Number(v1.altitude || 0)) / dist) * 100.0;
+      if (slopePct > maxSlopePct) maxSlopePct = slopePct;
+    });
+    const geoRisk = maxSlopePct >= 45
+      ? '<span class="status-badge status-err">ALTO (&gt;45% NBR 11682)</span>'
+      : (maxSlopePct >= 20
+        ? '<span class="status-badge status-err">MODERADO (20–45%)</span>'
+        : '<span class="status-badge status-ok">BAIXO (&lt;20%)</span>');
+    document.getElementById('out-geo-slope').textContent = `${maxSlopePct.toFixed(2)} %`;
+    document.getElementById('out-geo-risk').innerHTML = geoRisk;
   }
 
   function renderProperty(prop) {
@@ -413,12 +553,12 @@
 
     const issuesEl = document.getElementById('issues-box');
     if (prop.issues && prop.issues.length > 0) {
-      issuesEl.innerHTML = `<ul class="alert-list">${prop.issues.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+      issuesEl.innerHTML = `<ul class="alert-list">${prop.issues.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
     } else {
       issuesEl.innerHTML = '';
     }
 
-    // Tabela de vértices e segmentos
+    // Tabela de vértices e segmentos (protegida contra XSS via escapeHtml)
     const tbody = document.getElementById('vertices-tbody');
     tbody.innerHTML = prop.vertices.map((v, idx) => {
       const seg = prop.segments[idx] || {};
@@ -426,14 +566,14 @@
         ? '<span class="status-badge status-ok">OK</span>'
         : '<span class="status-badge status-err">EXCEDE</span>';
       return `<tr>
-        <td><strong>${v.code}</strong></td>
+        <td><strong>${escapeHtml(v.code)}</strong></td>
         <td>${Number(v.easting).toFixed(3)}</td>
         <td>${Number(v.northing).toFixed(3)}</td>
         <td>${Number(v.altitude).toFixed(2)} m</td>
-        <td>${v.limit_type} (σ=${Number(v.sigma_h).toFixed(2)}m) ${badge}</td>
-        <td>${seg.azimuth_dms || '-'}</td>
+        <td>${escapeHtml(v.limit_type)} (σ=${Number(v.sigma_h).toFixed(2)}m) ${badge}</td>
+        <td>${escapeHtml(seg.azimuth_dms || '-')}</td>
         <td>${seg.distance_m ? `${Number(seg.distance_m).toFixed(2)} m` : '-'}</td>
-        <td>${v.confrontante}</td>
+        <td>${escapeHtml(v.confrontante)}</td>
       </tr>`;
     }).join('');
 
@@ -522,7 +662,12 @@
           limit_type: (parts[6] || 'LA1').toUpperCase(),
           confrontante: parts.slice(7).join(', ') || 'Confrontante'
         };
-      }).filter((v) => !Number.isNaN(v.latitude) && !Number.isNaN(v.longitude));
+      }).filter((v) =>
+        !Number.isNaN(v.latitude) &&
+        !Number.isNaN(v.longitude) &&
+        v.latitude >= -90 && v.latitude <= 90 &&
+        v.longitude >= -180 && v.longitude <= 180
+      );
 
       if (parsedVertices.length === 0) return;
 
@@ -555,6 +700,11 @@
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          alert('Arquivo excede o limite de segurança de 5 MB.');
+          fileInput.value = '';
+          return;
+        }
         const cleanName = file.name.replace(/\.(csv|txt|xlsx|xls)$/i, '');
         const isExcel = /\.(xlsx|xls)$/i.test(file.name);
         const reader = new FileReader();
@@ -584,6 +734,26 @@
     document.getElementById('biome-select')?.addEventListener('change', () => updateAdvancedAudit(activeProp));
     document.getElementById('fiscal-module-ha')?.addEventListener('input', () => updateAdvancedAudit(activeProp));
 
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab)?.classList.add('active');
+      });
+    });
+
+    const gradeEl = document.getElementById('eng-grade');
+    if (gradeEl) {
+      gradeEl.addEventListener('input', () => {
+        gradeEl.dataset.userEdited = '1';
+        updateMultiEngineering(activeProp);
+      });
+    }
+    ['eng-swell', 'eng-traffic-n', 'eng-cbr', 'eng-occ', 'eng-floors', 'eng-c', 'eng-rain', 'eng-pop', 'eng-slope'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', () => updateMultiEngineering(activeProp));
+    });
+
     document.getElementById('btn-copy-memorial').addEventListener('click', async () => {
       if (!activeProp) return;
       await navigator.clipboard.writeText(activeProp.memorial_text);
@@ -601,7 +771,7 @@
       if (!activeProp) return;
       const header = 'vertice,latitude,longitude,easting_utm,northing_utm,altitude_m,sigma_h_m,tipo_limite,confrontante';
       const rows = activeProp.vertices.map((v) =>
-        `${v.code},${v.latitude},${v.longitude},${v.easting},${v.northing},${v.altitude},${v.sigma_h},${v.limit_type},"${v.confrontante}"`
+        `${sanitizeCsvCell(v.code)},${v.latitude},${v.longitude},${v.easting},${v.northing},${v.altitude},${v.sigma_h},${sanitizeCsvCell(v.limit_type)},"${sanitizeCsvCell(v.confrontante).replace(/"/g, '""')}"`
       );
       downloadFile(`${activeProp.slug || 'imovel'}-sigef.csv`, [header, ...rows].join('\n'), 'text/csv;charset=utf-8');
     });
