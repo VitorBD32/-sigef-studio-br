@@ -70,9 +70,13 @@ layout: null
         <section class="panel">
           <h3>Simulador / Importador CSV</h3>
           <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0;">
-            Edite ou cole vértices no formato:<br />
+            Importe um arquivo <code>.csv</code> ou edite os vértices abaixo no formato:<br />
             <code>CODIGO,LAT,LON,ALT,SIGMA_X,SIGMA_Y,TIPO(LA1/LN1/LI1),CONFRONTANTE</code>
           </p>
+          <div class="file-upload-row">
+            <label for="csv-file-input" class="file-upload-label">📂 Importar arquivo .CSV</label>
+            <input id="csv-file-input" type="file" accept=".csv,.txt" style="display:none;" />
+          </div>
           <div class="form-grid">
             <div>
               <label style="font-size:0.75rem;color:var(--muted);">Nome do Imóvel</label>

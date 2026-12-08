@@ -306,12 +306,13 @@
       });
     });
 
-    document.getElementById('btn-recalc').addEventListener('click', () => {
-      const raw = document.getElementById('csv-input').value.trim();
+    function parseAndRecalculate(rawText) {
+      const raw = (rawText || '').trim();
       if (!raw) return;
       const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
       const parsedVertices = lines.map((line, idx) => {
-        const parts = line.split(',').map((s) => s.trim());
+        const sep = line.includes(';') && !line.includes(',') ? ';' : ',';
+        const parts = line.split(sep).map((s) => s.trim().replace(/^"|"$/g, ''));
         return {
           seq_order: idx + 1,
           code: parts[0] || `V-${idx + 1}`,
@@ -324,6 +325,8 @@
           confrontante: parts.slice(7).join(', ') || 'Confrontante'
         };
       }).filter((v) => !Number.isNaN(v.latitude) && !Number.isNaN(v.longitude));
+
+      if (parsedVertices.length === 0) return;
 
       const base = activeProp || {
         slug: 'simulacao-custom',
@@ -343,7 +346,29 @@
         utm_zone: Number(document.getElementById('custom-zone').value) || 23
       }, parsedVertices);
       renderProperty(updated);
+    }
+
+    document.getElementById('btn-recalc').addEventListener('click', () => {
+      parseAndRecalculate(document.getElementById('csv-input').value);
     });
+
+    const fileInput = document.getElementById('csv-file-input');
+    if (fileInput) {
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          const content = String(evt.target.result || '');
+          const cleanName = file.name.replace(/\.(csv|txt)$/i, '');
+          document.getElementById('custom-name').value = cleanName;
+          document.getElementById('csv-input').value = content.trim();
+          parseAndRecalculate(content);
+        };
+        reader.readAsText(file, 'UTF-8');
+        fileInput.value = '';
+      });
+    }
 
     document.getElementById('btn-copy-memorial').addEventListener('click', async () => {
       if (!activeProp) return;

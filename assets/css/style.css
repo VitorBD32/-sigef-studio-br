@@ -287,8 +287,45 @@ textarea, input, select {
 
 textarea.code-input {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.8rem;
-  min-height: 120px;
+  font-size: 0.78rem;
+  min-height: 140px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.panel code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  display: inline-block;
+  max-width: 100%;
+  font-size: 0.75rem;
+  color: var(--info);
+}
+
+.file-upload-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.65rem;
+}
+
+.file-upload-label {
+  display: inline-block;
+  text-align: center;
+  width: 100%;
+  background: var(--panel-alt);
+  color: var(--info);
+  border: 1px dashed var(--info);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-upload-label:hover {
+  background: rgba(56, 189, 248, 0.1);
 }
 
 .form-grid {
