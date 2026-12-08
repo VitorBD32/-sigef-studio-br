@@ -68,14 +68,14 @@ layout: null
         </section>
 
         <section class="panel">
-          <h3>Simulador / Importador CSV</h3>
+          <h3>Simulador / Importador CSV e Excel</h3>
           <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0;">
-            Importe um arquivo <code>.csv</code> ou edite os vértices abaixo no formato:<br />
+            Importe uma planilha <code>.csv</code> ou <code>.xlsx</code>, ou edite os vértices abaixo no formato:<br />
             <code>CODIGO,LAT,LON,ALT,SIGMA_X,SIGMA_Y,TIPO(LA1/LN1/LI1),CONFRONTANTE</code>
           </p>
           <div class="file-upload-row">
-            <label for="csv-file-input" class="file-upload-label">📂 Importar arquivo .CSV</label>
-            <input id="csv-file-input" type="file" accept=".csv,.txt" style="display:none;" />
+            <label for="csv-file-input" class="file-upload-label">📂 Importar .CSV ou .XLSX</label>
+            <input id="csv-file-input" type="file" accept=".csv,.txt,.xlsx,.xls" style="display:none;" />
           </div>
           <div class="form-grid">
             <div>
@@ -117,6 +117,31 @@ layout: null
 
           <div id="issues-box"></div>
           <div id="map"></div>
+        </section>
+
+        <section class="panel">
+          <h3>Auditoria Geodésica &amp; Ambiental Avançada (NBR 13.133 · Código Florestal)</h3>
+          <div class="form-grid">
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);">Bioma (Reserva Legal — Lei 12.651/2012)</label>
+              <select id="biome-select">
+                <option value="0.20" selected>Demais Regiões / Cerrado / Mata Atlântica (20%)</option>
+                <option value="0.35">Amazônia Legal — Cerrado (35%)</option>
+                <option value="0.80">Amazônia Legal — Floresta (80%)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);">Módulo Fiscal do Município (ha)</label>
+              <input id="fiscal-module-ha" type="number" min="5" max="110" step="1" value="20" />
+            </div>
+          </div>
+          <div class="metrics-row">
+            <div class="metric-box"><span>Fator Combinado UTM (k·kh)</span><strong id="adv-scale-factor">-</strong></div>
+            <div class="metric-box"><span>Deformação Linear (Estação Total)</span><strong id="adv-ppm">-</strong></div>
+            <div class="metric-box"><span>Topologia &amp; Sentido INCRA</span><strong id="adv-topology">-</strong></div>
+            <div class="metric-box"><span>Reserva Legal Mínima</span><strong id="adv-rl">-</strong></div>
+            <div class="metric-box"><span>Enquadramento (Módulos Fiscais)</span><strong id="adv-mf">-</strong></div>
+          </div>
         </section>
 
         <section class="panel">
@@ -164,6 +189,7 @@ layout: null
     window.SIGEF_PROPERTIES = {{ site.data.properties | jsonify }};
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="{{ '/assets/js/sigef-app.js' | relative_url }}"></script>
 </body>
 </html>

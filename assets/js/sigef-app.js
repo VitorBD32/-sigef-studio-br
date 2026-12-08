@@ -205,6 +205,77 @@
     markersLayer = L.layerGroup().addTo(map);
   }
 
+  function segmentsIntersect(a, b, c, d) {
+    function ccw(p1, p2, p3) {
+      return (p3.northing - p1.northing) * (p2.easting - p1.easting) >
+             (p2.northing - p1.northing) * (p3.easting - p1.easting);
+    }
+    return ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
+  }
+
+  function hasSelfIntersection(vertices) {
+    const n = vertices.length;
+    if (n < 4) return false;
+    for (let i = 0; i < n; i++) {
+      const a = vertices[i];
+      const b = vertices[(i + 1) % n];
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        const c = vertices[j];
+        const d = vertices[(j + 1) % n];
+        if (segmentsIntersect(a, b, c, d)) return true;
+      }
+    }
+    return false;
+  }
+
+  function updateAdvancedAudit(prop) {
+    if (!prop || !prop.vertices || prop.vertices.length === 0) return;
+    const verts = prop.vertices;
+    const n = verts.length;
+
+    // Centróide UTM e altitude média
+    const meanE = verts.reduce((acc, v) => acc + v.easting, 0) / n;
+    const meanAlt = verts.reduce((acc, v) => acc + Number(v.altitude || 0), 0) / n;
+    const R = 6371000.0;
+    const dE = meanE - 500000.0;
+    const kUtm = UTM_K0 * (1.0 + (dE * dE) / (2.0 * R * R));
+    const kElev = R / (R + meanAlt);
+    const kComb = kUtm * kElev;
+    const ppm = (kComb - 1.0) * 1e6;
+    const cmPerKm = (kComb - 1.0) * 100000.0;
+
+    // Sentido horário vs anti-horário (Shoelace com sinal)
+    let signedSum = 0;
+    for (let i = 0; i < n; i++) {
+      const v1 = verts[i];
+      const v2 = verts[(i + 1) % n];
+      signedSum += v1.easting * v2.northing - v2.easting * v1.northing;
+    }
+    const isClockwise = signedSum < 0;
+    const selfIntersects = hasSelfIntersection(verts);
+
+    const biomePct = parseFloat(document.getElementById('biome-select')?.value || '0.20');
+    const mfSize = Math.max(1, parseFloat(document.getElementById('fiscal-module-ha')?.value || '20'));
+    const areaHa = Number(prop.area_ha || 0);
+    const rlHa = areaHa * biomePct;
+    const numMf = areaHa / mfSize;
+
+    let mfClass = 'Pequena (≤ 4 MF)';
+    if (numMf > 15) mfClass = 'Grande (> 15 MF)';
+    else if (numMf > 4) mfClass = 'Média (4–15 MF)';
+
+    document.getElementById('adv-scale-factor').textContent = kComb.toFixed(6);
+    document.getElementById('adv-ppm').textContent = `${ppm >= 0 ? '+' : ''}${ppm.toFixed(0)} ppm (${cmPerKm >= 0 ? '+' : ''}${cmPerKm.toFixed(1)} cm/km)`;
+    document.getElementById('adv-topology').innerHTML = selfIntersects
+      ? '<span class="status-badge status-err">AUTO-INTERSEÇÃO</span>'
+      : (isClockwise
+        ? '<span class="status-badge status-ok">OK · SENTIDO HORÁRIO</span>'
+        : '<span class="status-badge status-err">ANTI-HORÁRIO (INVERTER)</span>');
+    document.getElementById('adv-rl').textContent = `${rlHa.toFixed(4)} ha (${Math.round(biomePct * 100)}%)`;
+    document.getElementById('adv-mf').textContent = `${numMf.toFixed(2)} MF · ${mfClass}`;
+  }
+
   function renderProperty(prop) {
     if (!prop) return;
     activeProp = prop;
@@ -245,6 +316,7 @@
     }).join('');
 
     document.getElementById('memorial-output').textContent = prop.memorial_text;
+    updateAdvancedAudit(prop);
 
     // Preencher editor CSV com os vértices atuais
     const csvLines = prop.vertices.map((v) =>
@@ -357,18 +429,34 @@
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        const cleanName = file.name.replace(/\.(csv|txt|xlsx|xls)$/i, '');
+        const isExcel = /\.(xlsx|xls)$/i.test(file.name);
         const reader = new FileReader();
         reader.onload = (evt) => {
-          const content = String(evt.target.result || '');
-          const cleanName = file.name.replace(/\.(csv|txt)$/i, '');
+          let content = '';
+          if (isExcel && window.XLSX) {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            content = XLSX.utils.sheet_to_csv(firstSheet);
+          } else {
+            content = String(evt.target.result || '');
+          }
           document.getElementById('custom-name').value = cleanName;
           document.getElementById('csv-input').value = content.trim();
           parseAndRecalculate(content);
         };
-        reader.readAsText(file, 'UTF-8');
+        if (isExcel) {
+          reader.readAsArrayBuffer(file);
+        } else {
+          reader.readAsText(file, 'UTF-8');
+        }
         fileInput.value = '';
       });
     }
+
+    document.getElementById('biome-select')?.addEventListener('change', () => updateAdvancedAudit(activeProp));
+    document.getElementById('fiscal-module-ha')?.addEventListener('input', () => updateAdvancedAudit(activeProp));
 
     document.getElementById('btn-copy-memorial').addEventListener('click', async () => {
       if (!activeProp) return;
