@@ -183,6 +183,128 @@
     };
   }
 
+  const I18N = {
+    pt: {
+      brand_sub: 'Engenharia Cartográfica e de Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
+      kpi_props: 'Imóveis no Banco (PostgreSQL)',
+      kpi_compliant: 'Conformes INCRA/SIGEF',
+      kpi_area: 'Área Total Georreferenciada',
+      kpi_vertices: 'Vértices Auditados (SIRGAS 2000)',
+      sec_props: 'Imóveis Rurais (PostgreSQL)',
+      sec_sim: 'Simulador / Importador CSV e Excel',
+      sim_hint: 'Importe uma planilha .csv ou .xlsx, ou edite os vértices abaixo no formato:',
+      btn_upload: '📂 Importar .CSV ou .XLSX',
+      lbl_prop_name: 'Nome do Imóvel',
+      lbl_utm_zone: 'Fuso UTM (Brasil: 18–25)',
+      btn_calc: 'Calcular UTM, Área & Validar SIGEF',
+      m_area_ha: 'Área (Hectares)',
+      m_area_alq: 'Área (Alqueire SP)',
+      m_perim: 'Perímetro',
+      m_status: 'Status INCRA/SIGEF',
+      sec_adv: 'Auditoria Geodésica & Ambiental Avançada (NBR 13.133 · Código Florestal)',
+      lbl_biome: 'Bioma (Reserva Legal — Lei 12.651/2012)',
+      lbl_mf: 'Módulo Fiscal do Município (ha)',
+      adv_k: 'Fator Combinado UTM (k·kh)',
+      adv_ppm: 'Deformação Linear (Estação Total)',
+      adv_topo: 'Topologia & Sentido INCRA',
+      adv_rl: 'Reserva Legal Mínima',
+      adv_mf: 'Enquadramento (Módulos Fiscais)',
+      sec_table: 'Planilha de Vértices, Azimutes e Tolerâncias (GRS80 / SIRGAS 2000)',
+      th_v: 'Vértice', th_e: 'Este (E)', th_n: 'Norte (N)', th_alt: 'Alt',
+      th_prec: 'Precisão (σh)', th_az: 'Azimute', th_dist: 'Distância', th_conf: 'Confrontante',
+      sec_mem: 'Memorial Descritivo Automático',
+      btn_copy: 'Copiar Memorial', btn_txt: 'Baixar .TXT', btn_csv: 'Planilha SIGEF .CSV', btn_geojson: 'Exportar GeoJSON',
+      status_ok: 'APROVADO INCRA/SIGEF', status_err: 'PENDÊNCIA DE PRECISÃO',
+      topo_self: 'AUTO-INTERSEÇÃO', topo_cw: 'OK · SENTIDO HORÁRIO', topo_ccw: 'ANTI-HORÁRIO (INVERTER)',
+      mf_small: 'Pequena (≤ 4 MF)', mf_med: 'Média (4–15 MF)', mf_large: 'Grande (> 15 MF)'
+    },
+    en: {
+      brand_sub: 'Cartographic & Surveying Engineering · SIRGAS 2000 · INCRA/SIGEF',
+      kpi_props: 'Properties in Database (PostgreSQL)',
+      kpi_compliant: 'INCRA/SIGEF Compliant',
+      kpi_area: 'Total Georeferenced Area',
+      kpi_vertices: 'Audited Vertices (SIRGAS 2000)',
+      sec_props: 'Rural Properties (PostgreSQL)',
+      sec_sim: 'CSV & Excel Simulator / Importer',
+      sim_hint: 'Import a .csv or .xlsx spreadsheet, or edit vertices below in format:',
+      btn_upload: '📂 Import .CSV or .XLSX',
+      lbl_prop_name: 'Property Name',
+      lbl_utm_zone: 'UTM Zone (Brazil: 18–25)',
+      btn_calc: 'Compute UTM, Area & Validate SIGEF',
+      m_area_ha: 'Area (Hectares)',
+      m_area_alq: 'Area (Alqueire SP)',
+      m_perim: 'Perimeter',
+      m_status: 'INCRA/SIGEF Status',
+      sec_adv: 'Advanced Geodetic & Environmental Audit (NBR 13.133 · Forest Code)',
+      lbl_biome: 'Biome (Legal Reserve — Law 12.651/2012)',
+      lbl_mf: 'Municipal Fiscal Module (ha)',
+      adv_k: 'Combined UTM Scale Factor (k·kh)',
+      adv_ppm: 'Linear Distortion (Total Station)',
+      adv_topo: 'Topology & INCRA Winding',
+      adv_rl: 'Minimum Legal Reserve',
+      adv_mf: 'Land Size (Fiscal Modules)',
+      sec_table: 'Vertices, Azimuths & Tolerances Table (GRS80 / SIRGAS 2000)',
+      th_v: 'Vertex', th_e: 'Easting (E)', th_n: 'Northing (N)', th_alt: 'Elev',
+      th_prec: 'Accuracy (σh)', th_az: 'Azimuth', th_dist: 'Distance', th_conf: 'Neighbor / Boundary',
+      sec_mem: 'Automated Technical Memorial',
+      btn_copy: 'Copy Memorial', btn_txt: 'Download .TXT', btn_csv: 'SIGEF Sheet .CSV', btn_geojson: 'Export GeoJSON',
+      status_ok: 'INCRA/SIGEF APPROVED', status_err: 'ACCURACY ISSUE',
+      topo_self: 'SELF-INTERSECTION', topo_cw: 'OK · CLOCKWISE', topo_ccw: 'COUNTER-CLOCKWISE (REVERSE)',
+      mf_small: 'Small (≤ 4 FM)', mf_med: 'Medium (4–15 FM)', mf_large: 'Large (> 15 FM)'
+    },
+    es: {
+      brand_sub: 'Ingeniería Cartográfica y Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
+      kpi_props: 'Inmuebles en Base (PostgreSQL)',
+      kpi_compliant: 'Conformes INCRA/SIGEF',
+      kpi_area: 'Área Total Georreferenciada',
+      kpi_vertices: 'Vértices Auditados (SIRGAS 2000)',
+      sec_props: 'Inmuebles Rurales (PostgreSQL)',
+      sec_sim: 'Simulador / Importador CSV y Excel',
+      sim_hint: 'Importe una hoja .csv o .xlsx, o edite los vértices abajo en formato:',
+      btn_upload: '📂 Importar .CSV o .XLSX',
+      lbl_prop_name: 'Nombre del Inmueble',
+      lbl_utm_zone: 'Huso UTM (Brasil: 18–25)',
+      btn_calc: 'Calcular UTM, Área y Validar SIGEF',
+      m_area_ha: 'Área (Hectáreas)',
+      m_area_alq: 'Área (Alqueire SP)',
+      m_perim: 'Perímetro',
+      m_status: 'Estado INCRA/SIGEF',
+      sec_adv: 'Auditoría Geodésica y Ambiental Avanzada (NBR 13.133 · Código Forestal)',
+      lbl_biome: 'Bioma (Reserva Legal — Ley 12.651/2012)',
+      lbl_mf: 'Módulo Fiscal Municipal (ha)',
+      adv_k: 'Factor Combinado UTM (k·kh)',
+      adv_ppm: 'Deformación Lineal (Estación Total)',
+      adv_topo: 'Topología y Sentido INCRA',
+      adv_rl: 'Reserva Legal Mínima',
+      adv_mf: 'Clasificación (Módulos Fiscales)',
+      sec_table: 'Tabla de Vértices, Acimutes y Tolerancias (GRS80 / SIRGAS 2000)',
+      th_v: 'Vértice', th_e: 'Este (E)', th_n: 'Norte (N)', th_alt: 'Alt',
+      th_prec: 'Precisión (σh)', th_az: 'Acimut', th_dist: 'Distancia', th_conf: 'Colindante',
+      sec_mem: 'Memoria Descriptiva Automática',
+      btn_copy: 'Copiar Memoria', btn_txt: 'Descargar .TXT', btn_csv: 'Planilla SIGEF .CSV', btn_geojson: 'Exportar GeoJSON',
+      status_ok: 'APROBADO INCRA/SIGEF', status_err: 'ERROR DE PRECISIÓN',
+      topo_self: 'AUTO-INTERSECCIÓN', topo_cw: 'OK · SENTIDO HORARIO', topo_ccw: 'ANTIHORARIO (INVERTIR)',
+      mf_small: 'Pequeña (≤ 4 MF)', mf_med: 'Media (4–15 MF)', mf_large: 'Grande (> 15 MF)'
+    }
+  };
+
+  let currentLang = localStorage.getItem('sigef_lang') || 'pt';
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.pt[key] || key;
+  }
+
+  function applyLanguage(lang) {
+    currentLang = I18N[lang] ? lang : 'pt';
+    localStorage.setItem('sigef_lang', currentLang);
+    document.querySelectorAll('.lang-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.lang === currentLang);
+    });
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    if (activeProp) renderProperty(activeProp);
+  }
+
   // Inicialização UI + Mapa Leaflet
   const properties = window.SIGEF_PROPERTIES || [];
   let activeProp = properties[0] || null;
@@ -261,17 +383,17 @@
     const rlHa = areaHa * biomePct;
     const numMf = areaHa / mfSize;
 
-    let mfClass = 'Pequena (≤ 4 MF)';
-    if (numMf > 15) mfClass = 'Grande (> 15 MF)';
-    else if (numMf > 4) mfClass = 'Média (4–15 MF)';
+    let mfClass = t('mf_small');
+    if (numMf > 15) mfClass = t('mf_large');
+    else if (numMf > 4) mfClass = t('mf_med');
 
     document.getElementById('adv-scale-factor').textContent = kComb.toFixed(6);
     document.getElementById('adv-ppm').textContent = `${ppm >= 0 ? '+' : ''}${ppm.toFixed(0)} ppm (${cmPerKm >= 0 ? '+' : ''}${cmPerKm.toFixed(1)} cm/km)`;
     document.getElementById('adv-topology').innerHTML = selfIntersects
-      ? '<span class="status-badge status-err">AUTO-INTERSEÇÃO</span>'
+      ? `<span class="status-badge status-err">${t('topo_self')}</span>`
       : (isClockwise
-        ? '<span class="status-badge status-ok">OK · SENTIDO HORÁRIO</span>'
-        : '<span class="status-badge status-err">ANTI-HORÁRIO (INVERTER)</span>');
+        ? `<span class="status-badge status-ok">${t('topo_cw')}</span>`
+        : `<span class="status-badge status-err">${t('topo_ccw')}</span>`);
     document.getElementById('adv-rl').textContent = `${rlHa.toFixed(4)} ha (${Math.round(biomePct * 100)}%)`;
     document.getElementById('adv-mf').textContent = `${numMf.toFixed(2)} MF · ${mfClass}`;
   }
@@ -286,8 +408,8 @@
     document.getElementById('m-area-alq').textContent = `${Number(prop.area_alqueire_sp).toFixed(4)} alq`;
     document.getElementById('m-perimeter').textContent = `${Number(prop.perimeter_m).toFixed(2)} m`;
     document.getElementById('m-status').innerHTML = prop.sigef_compliant
-      ? '<span class="status-badge status-ok">APROVADO INCRA/SIGEF</span>'
-      : '<span class="status-badge status-err">PENDÊNCIA DE PRECISÃO</span>';
+      ? `<span class="status-badge status-ok">${t('status_ok')}</span>`
+      : `<span class="status-badge status-err">${t('status_err')}</span>`;
 
     const issuesEl = document.getElementById('issues-box');
     if (prop.issues && prop.issues.length > 0) {
@@ -369,7 +491,11 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     initMap();
-    if (activeProp) renderProperty(activeProp);
+    applyLanguage(currentLang);
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+    });
 
     document.querySelectorAll('.property-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

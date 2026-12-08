@@ -17,10 +17,15 @@ layout: null
         <div class="brand-badge">SIGEF BR</div>
         <div>
           <h1>SIGEF Studio BR</h1>
-          <p>Engenharia Cartográfica e de Agrimensura · SIRGAS 2000 · INCRA/SIGEF</p>
+          <p data-i18n="brand_sub">Engenharia Cartográfica e de Agrimensura · SIRGAS 2000 · INCRA/SIGEF</p>
         </div>
       </div>
       <div class="nav-badges">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="pt">PT</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="es">ES</button>
+        </div>
         <span class="pill pill-accent">Ruby + Jekyll + PostgreSQL</span>
         <span class="pill">AWS Amplify Free Tier</span>
         <span class="pill">#workplace-efficiency</span>
@@ -31,19 +36,19 @@ layout: null
   <main class="container">
     <section class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Imóveis no Banco (PostgreSQL)</div>
+        <div class="kpi-label" data-i18n="kpi_props">Imóveis no Banco (PostgreSQL)</div>
         <div class="kpi-value">{{ site.data.summary.total_properties }}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Conformes INCRA/SIGEF</div>
+        <div class="kpi-label" data-i18n="kpi_compliant">Conformes INCRA/SIGEF</div>
         <div class="kpi-value">{{ site.data.summary.compliant_count }} / {{ site.data.summary.total_properties }}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Área Total Georreferenciada</div>
+        <div class="kpi-label" data-i18n="kpi_area">Área Total Georreferenciada</div>
         <div class="kpi-value">{{ site.data.summary.total_area_ha }} ha</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Vértices Auditados (SIRGAS 2000)</div>
+        <div class="kpi-label" data-i18n="kpi_vertices">Vértices Auditados (SIRGAS 2000)</div>
         <div class="kpi-value">{{ site.data.summary.total_vertices }}</div>
       </div>
     </section>
@@ -51,7 +56,7 @@ layout: null
     <div class="main-grid">
       <aside>
         <section class="panel">
-          <h2>Imóveis Rurais (PostgreSQL)</h2>
+          <h2 data-i18n="sec_props">Imóveis Rurais (PostgreSQL)</h2>
           <div class="property-list">
             {% for prop in site.data.properties %}
             <button class="property-btn" data-slug="{{ prop.slug }}">
@@ -68,22 +73,22 @@ layout: null
         </section>
 
         <section class="panel">
-          <h3>Simulador / Importador CSV e Excel</h3>
+          <h3 data-i18n="sec_sim">Simulador / Importador CSV e Excel</h3>
           <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0;">
-            Importe uma planilha <code>.csv</code> ou <code>.xlsx</code>, ou edite os vértices abaixo no formato:<br />
+            <span data-i18n="sim_hint">Importe uma planilha <code>.csv</code> ou <code>.xlsx</code>, ou edite os vértices abaixo no formato:</span><br />
             <code>CODIGO,LAT,LON,ALT,SIGMA_X,SIGMA_Y,TIPO(LA1/LN1/LI1),CONFRONTANTE</code>
           </p>
           <div class="file-upload-row">
-            <label for="csv-file-input" class="file-upload-label">📂 Importar .CSV ou .XLSX</label>
+            <label for="csv-file-input" class="file-upload-label" data-i18n="btn_upload">📂 Importar .CSV ou .XLSX</label>
             <input id="csv-file-input" type="file" accept=".csv,.txt,.xlsx,.xls" style="display:none;" />
           </div>
           <div class="form-grid">
             <div>
-              <label style="font-size:0.75rem;color:var(--muted);">Nome do Imóvel</label>
+              <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_prop_name">Nome do Imóvel</label>
               <input id="custom-name" type="text" />
             </div>
             <div>
-              <label style="font-size:0.75rem;color:var(--muted);">Fuso UTM (Brasil: 18–25)</label>
+              <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_utm_zone">Fuso UTM (Brasil: 18–25)</label>
               <select id="custom-zone">
                 <option value="18">18S</option>
                 <option value="19">19S</option>
@@ -98,7 +103,7 @@ layout: null
           </div>
           <textarea id="csv-input" class="code-input"></textarea>
           <div class="toolbar" style="margin-top:0.75rem;">
-            <button id="btn-recalc" class="btn btn-primary" style="width:100%;">Calcular UTM, Área &amp; Validar SIGEF</button>
+            <button id="btn-recalc" class="btn btn-primary" style="width:100%;" data-i18n="btn_calc">Calcular UTM, Área &amp; Validar SIGEF</button>
           </div>
         </section>
       </aside>
@@ -109,10 +114,10 @@ layout: null
           <p id="prop-subtitle" style="font-size:0.84rem;color:var(--muted);margin-top:-0.4rem;"></p>
 
           <div class="metrics-row">
-            <div class="metric-box"><span>Área (Hectares)</span><strong id="m-area-ha">-</strong></div>
-            <div class="metric-box"><span>Área (Alqueire SP)</span><strong id="m-area-alq">-</strong></div>
-            <div class="metric-box"><span>Perímetro</span><strong id="m-perimeter">-</strong></div>
-            <div class="metric-box"><span>Status INCRA/SIGEF</span><div id="m-status">-</div></div>
+            <div class="metric-box"><span data-i18n="m_area_ha">Área (Hectares)</span><strong id="m-area-ha">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_area_alq">Área (Alqueire SP)</span><strong id="m-area-alq">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_perim">Perímetro</span><strong id="m-perimeter">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_status">Status INCRA/SIGEF</span><div id="m-status">-</div></div>
           </div>
 
           <div id="issues-box"></div>
@@ -120,10 +125,10 @@ layout: null
         </section>
 
         <section class="panel">
-          <h3>Auditoria Geodésica &amp; Ambiental Avançada (NBR 13.133 · Código Florestal)</h3>
+          <h3 data-i18n="sec_adv">Auditoria Geodésica &amp; Ambiental Avançada (NBR 13.133 · Código Florestal)</h3>
           <div class="form-grid">
             <div>
-              <label style="font-size:0.75rem;color:var(--muted);">Bioma (Reserva Legal — Lei 12.651/2012)</label>
+              <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_biome">Bioma (Reserva Legal — Lei 12.651/2012)</label>
               <select id="biome-select">
                 <option value="0.20" selected>Demais Regiões / Cerrado / Mata Atlântica (20%)</option>
                 <option value="0.35">Amazônia Legal — Cerrado (35%)</option>
@@ -131,33 +136,33 @@ layout: null
               </select>
             </div>
             <div>
-              <label style="font-size:0.75rem;color:var(--muted);">Módulo Fiscal do Município (ha)</label>
+              <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_mf">Módulo Fiscal do Município (ha)</label>
               <input id="fiscal-module-ha" type="number" min="5" max="110" step="1" value="20" />
             </div>
           </div>
           <div class="metrics-row">
-            <div class="metric-box"><span>Fator Combinado UTM (k·kh)</span><strong id="adv-scale-factor">-</strong></div>
-            <div class="metric-box"><span>Deformação Linear (Estação Total)</span><strong id="adv-ppm">-</strong></div>
-            <div class="metric-box"><span>Topologia &amp; Sentido INCRA</span><strong id="adv-topology">-</strong></div>
-            <div class="metric-box"><span>Reserva Legal Mínima</span><strong id="adv-rl">-</strong></div>
-            <div class="metric-box"><span>Enquadramento (Módulos Fiscais)</span><strong id="adv-mf">-</strong></div>
+            <div class="metric-box"><span data-i18n="adv_k">Fator Combinado UTM (k·kh)</span><strong id="adv-scale-factor">-</strong></div>
+            <div class="metric-box"><span data-i18n="adv_ppm">Deformação Linear (Estação Total)</span><strong id="adv-ppm">-</strong></div>
+            <div class="metric-box"><span data-i18n="adv_topo">Topologia &amp; Sentido INCRA</span><strong id="adv-topology">-</strong></div>
+            <div class="metric-box"><span data-i18n="adv_rl">Reserva Legal Mínima</span><strong id="adv-rl">-</strong></div>
+            <div class="metric-box"><span data-i18n="adv_mf">Enquadramento (Módulos Fiscais)</span><strong id="adv-mf">-</strong></div>
           </div>
         </section>
 
         <section class="panel">
-          <h3>Planilha de Vértices, Azimutes e Tolerâncias (GRS80 / SIRGAS 2000)</h3>
+          <h3 data-i18n="sec_table">Planilha de Vértices, Azimutes e Tolerâncias (GRS80 / SIRGAS 2000)</h3>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Vértice</th>
-                  <th>Este (E)</th>
-                  <th>Norte (N)</th>
-                  <th>Alt</th>
-                  <th>Precisão (σh)</th>
-                  <th>Azimute</th>
-                  <th>Distância</th>
-                  <th>Confrontante</th>
+                  <th data-i18n="th_v">Vértice</th>
+                  <th data-i18n="th_e">Este (E)</th>
+                  <th data-i18n="th_n">Norte (N)</th>
+                  <th data-i18n="th_alt">Alt</th>
+                  <th data-i18n="th_prec">Precisão (σh)</th>
+                  <th data-i18n="th_az">Azimute</th>
+                  <th data-i18n="th_dist">Distância</th>
+                  <th data-i18n="th_conf">Confrontante</th>
                 </tr>
               </thead>
               <tbody id="vertices-tbody"></tbody>
@@ -167,12 +172,12 @@ layout: null
 
         <section class="panel">
           <h3>
-            <span>Memorial Descritivo Automático</span>
+            <span data-i18n="sec_mem">Memorial Descritivo Automático</span>
             <span class="toolbar" style="margin:0;">
-              <button id="btn-copy-memorial" class="btn">Copiar Memorial</button>
-              <button id="btn-export-memorial" class="btn">Baixar .TXT</button>
-              <button id="btn-export-csv" class="btn">Planilha SIGEF .CSV</button>
-              <button id="btn-export-geojson" class="btn btn-primary">Exportar GeoJSON</button>
+              <button id="btn-copy-memorial" class="btn" data-i18n="btn_copy">Copiar Memorial</button>
+              <button id="btn-export-memorial" class="btn" data-i18n="btn_txt">Baixar .TXT</button>
+              <button id="btn-export-csv" class="btn" data-i18n="btn_csv">Planilha SIGEF .CSV</button>
+              <button id="btn-export-geojson" class="btn btn-primary" data-i18n="btn_geojson">Exportar GeoJSON</button>
             </span>
           </h3>
           <div id="memorial-output" class="memorial-box"></div>
