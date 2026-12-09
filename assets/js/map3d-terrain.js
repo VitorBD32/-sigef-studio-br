@@ -1,4 +1,4 @@
-// SIGEF Studio BR — Mapa 3D Real do Terreno (MapLibre GL JS + AWS Elevation Tiles Terrarium + Satélite Esri)
+// SIGEF Studio BR — Mapa 3D Real do Terreno (MapLibre GL JS + Satélite Esri + AWS Terrarium DEM)
 (function () {
   let map3d = null;
   let map3dReady = false;
@@ -27,6 +27,24 @@
     return [lon, lat];
   }
 
+  function boundsOf(prop) {
+    const lons = prop.vertices.map((v) => Number(v.longitude));
+    const lats = prop.vertices.map((v) => Number(v.latitude));
+    return [
+      [Math.min(...lons), Math.min(...lats)],
+      [Math.max(...lons), Math.max(...lats)]
+    ];
+  }
+
+  function safelyEnableTerrain() {
+    if (!map3d || !map3dReady) return;
+    try {
+      map3d.setTerrain({ source: 'awsTerrain', exaggeration: 1.5 });
+    } catch (_e) {
+      try { map3d.setTerrain(null); } catch (_err) { /* ignore */ }
+    }
+  }
+
   function initMap3D(prop) {
     if (map3d || !window.maplibregl) return;
     const container = document.getElementById('map-3d');
@@ -39,8 +57,8 @@
       maxPitch: 85,
       maxZoom: 22,
       center,
-      zoom: 15.2,
-      pitch: 62,
+      zoom: 16,
+      pitch: 60,
       bearing: -20,
       style: {
         version: 8,
@@ -65,7 +83,7 @@
           {
             id: 'bg-sky',
             type: 'background',
-            paint: { 'background-color': '#0b192c' }
+            paint: { 'background-color': '#0d1b2a' }
           },
           {
             id: 'satellite-layer',
@@ -85,11 +103,6 @@
       map3dReady = true;
       map3d.resize();
 
-      // Ativa relevo 3D real AWS Terrarium apos o mapa base carregar
-      try {
-        map3d.setTerrain({ source: 'awsTerrain', exaggeration: 1.6 });
-      } catch (_e) { /* fallback para 3D inclinado sem DEM se WebGL limitar */ }
-
       map3d.addSource('sigef-parcel', {
         type: 'geojson',
         data: buildGeoJson(pendingProp || prop)
@@ -100,7 +113,7 @@
         source: 'sigef-parcel',
         paint: {
           'fill-color': '#10b981',
-          'fill-opacity': 0.24
+          'fill-opacity': 0.25
         }
       });
       map3d.addLayer({
@@ -112,29 +125,39 @@
           'line-width': 3.5
         }
       });
-      if (pendingProp) updateParcel(pendingProp, true);
+
+      updateParcel(pendingProp || prop, true);
     });
 
     map3d.on('error', (e) => {
-      // Se tiles de terreno falharem por rede/WebGL, desativa terrain para manter satelite 3D visivel
       if (e && e.sourceId === 'awsTerrain') {
         try { map3d.setTerrain(null); } catch (_err) { /* ignore */ }
       }
     });
   }
 
-  function updateParcel(prop, fly = false) {
+  function updateParcel(prop, recenter = false) {
     pendingProp = prop;
     if (!map3d || !map3dReady || !prop || !prop.vertices || prop.vertices.length < 3) return;
+
     const src = map3d.getSource('sigef-parcel');
     if (src) src.setData(buildGeoJson(prop));
-    if (fly) {
-      map3d.flyTo({
-        center: centroidOf(prop),
-        zoom: 15.5,
-        pitch: 62,
+
+    if (recenter) {
+      // Desliga terrain antes de mover a camera para evitar bug de FBO preto no MapLibre v4
+      try { map3d.setTerrain(null); } catch (_e) { /* ignore */ }
+      map3d.resize();
+      map3d.fitBounds(boundsOf(prop), {
+        padding: 50,
+        maxZoom: 18,
+        pitch: 60,
         bearing: -20,
-        duration: 1200
+        duration: 0
+      });
+      // Reativa o relevo 3D somente apos os tiles de satelite estarem prontos na nova area
+      map3d.once('idle', () => {
+        safelyEnableTerrain();
+        map3d.triggerRepaint();
       });
     }
   }
@@ -142,12 +165,12 @@
   function flyToGround1m(prop) {
     const target = prop || pendingProp;
     if (!map3d || !target || !target.vertices || target.vertices.length === 0) return;
-    map3d.flyTo({
+    map3d.easeTo({
       center: centroidOf(target),
       zoom: 20.5,
       pitch: 78,
       bearing: 25,
-      duration: 1800
+      duration: 1200
     });
   }
 
@@ -155,16 +178,18 @@
     open(prop) {
       pendingProp = prop;
       if (!map3d) {
-        setTimeout(() => initMap3D(prop), 60);
+        requestAnimationFrame(() => setTimeout(() => initMap3D(prop), 80));
       } else {
-        setTimeout(() => {
-          map3d.resize();
-          updateParcel(prop, true);
-        }, 60);
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            map3d.resize();
+            updateParcel(prop, true);
+          }, 80);
+        });
       }
     },
-    update(prop) {
-      updateParcel(prop, false);
+    update(prop, recenter = false) {
+      updateParcel(prop, recenter);
     },
     fly1m(prop) {
       flyToGround1m(prop);

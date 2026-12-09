@@ -1447,7 +1447,8 @@
     document.getElementById('memorial-output').textContent = prop.memorial_text;
     updateAdvancedAudit(prop);
     fetchLiveWeather(prop, false);
-    if (window.Map3DTerrain) window.Map3DTerrain.update(prop);
+    const map3dVisible = document.getElementById('map-3d')?.style.display === 'block';
+    if (window.Map3DTerrain) window.Map3DTerrain.update(prop, map3dVisible && !options.skipFitBounds);
 
     // Preencher editor CSV com os vértices atuais
     const csvLines = prop.vertices.map((v) =>
