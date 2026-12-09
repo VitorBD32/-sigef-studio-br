@@ -11,7 +11,10 @@ exclude:
   - db/
   - docs/
   - lib/
+  - spec/
   - test/
+  - workers/
   - .env
   - .env.example
   - README.md
+weather_proxy_url: ""

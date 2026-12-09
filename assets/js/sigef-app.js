@@ -869,7 +869,8 @@
     return `${val.toLocaleString('pt-BR', { minimumFractionDigits: unit.decimals, maximumFractionDigits: unit.decimals })} ${unit.suffix}`;
   }
 
-  const WEATHER_API_KEY = 'FWFAGU7UREFA8QHTB4288D86J';
+  // Seguranca: nenhuma chave de API hardcoded no repositorio publico.
+  // Prioridade: 1) Cloudflare Worker Proxy (SIGEF_WEATHER_PROXY_URL) | 2) BYOK localStorage | 3) Open-Meteo (gratuito, sem chave)
   let latestWeather = null;
 
   async function fetchLiveWeather(prop, forceRefresh = false) {
@@ -884,39 +885,79 @@
       try {
         const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
         if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) {
-          renderWeatherPanel(cached.data, meanLat, meanLon);
+          renderWeatherPanel(cached.data, meanLat, meanLon, cached.source);
           return;
         }
       } catch (_e) { /* ignore cache parse error */ }
     }
 
     if (summaryEl) summaryEl.textContent = `Consultando clima em tempo real (${meanLat.toFixed(4)}, ${meanLon.toFixed(4)})...`;
-    const url = `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${meanLat.toFixed(4)},${meanLon.toFixed(4)}/today?unitGroup=metric&include=current,days&key=${WEATHER_API_KEY}&contentType=json`;
+
+    const proxyUrl = (window.SIGEF_WEATHER_PROXY_URL || localStorage.getItem('sigef_wx_proxy') || '').trim().replace(/\/$/, '');
+    const byokKey = (localStorage.getItem('sigef_vc_key') || '').trim();
+
+    let url = '';
+    let source = 'Open-Meteo';
+    if (proxyUrl) {
+      url = `${proxyUrl}?lat=${meanLat.toFixed(4)}&lon=${meanLon.toFixed(4)}`;
+      source = 'Visual Crossing (Proxy Cloudflare)';
+    } else if (byokKey) {
+      url = `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${meanLat.toFixed(4)},${meanLon.toFixed(4)}/today?unitGroup=metric&include=current,days&key=${encodeURIComponent(byokKey)}&contentType=json`;
+      source = 'Visual Crossing (BYOK)';
+    } else {
+      url = `https://api.open-meteo.com/v1/forecast?latitude=${meanLat.toFixed(4)}&longitude=${meanLon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,surface_pressure&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=1`;
+      source = 'Open-Meteo (Sem Chave)';
+    }
+
     try {
       const resp = await fetch(url);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
+      const raw = await resp.json();
+      const normalized = normalizeWeatherPayload(raw, source);
       try {
-        sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data }));
+        sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: normalized, source }));
       } catch (_e) { /* ignore storage quota */ }
-      renderWeatherPanel(data, meanLat, meanLon);
+      renderWeatherPanel(normalized, meanLat, meanLon, source);
     } catch (err) {
       if (summaryEl) summaryEl.textContent = `Clima offline ou indisponível (${err.message}). Usando parâmetros manuais.`;
     }
   }
 
-  function renderWeatherPanel(data, lat, lon) {
+  function normalizeWeatherPayload(data, source) {
+    if (source.startsWith('Open-Meteo') && data && data.current) {
+      const cur = data.current;
+      const d = data.daily || {};
+      const temp = Number(cur.temperature_2m ?? 25);
+      return {
+        temp,
+        tMax: Number((d.temperature_2m_max && d.temperature_2m_max[0]) ?? temp + 4),
+        tMin: Number((d.temperature_2m_min && d.temperature_2m_min[0]) ?? temp - 4),
+        hum: Number(cur.relative_humidity_2m ?? 65),
+        precip: Number((d.precipitation_sum && d.precipitation_sum[0]) ?? cur.precipitation ?? 0),
+        precipProb: Number((d.precipitation_probability_max && d.precipitation_probability_max[0]) ?? 0),
+        wind: Number(cur.wind_speed_10m ?? 10),
+        pressure: Number(cur.surface_pressure ?? 1013),
+        cond: 'Tempo Real (Open-Meteo)'
+      };
+    }
     const day = (data && data.days && data.days[0]) || {};
     const cur = (data && data.currentConditions) || day;
     const temp = Number(cur.temp ?? day.temp ?? 25);
-    const tMax = Number(day.tempmax ?? temp + 4);
-    const tMin = Number(day.tempmin ?? temp - 4);
-    const hum = Number(cur.humidity ?? day.humidity ?? 65);
-    const precip = Number(day.precip ?? cur.precip ?? 0);
-    const precipProb = Number(day.precipprob ?? cur.precipprob ?? 0);
-    const wind = Number(cur.windspeed ?? day.windspeed ?? 10);
-    const pressure = Number(cur.pressure ?? day.pressure ?? 1013);
-    const cond = cur.conditions || day.conditions || 'Sem dados';
+    return {
+      temp,
+      tMax: Number(day.tempmax ?? temp + 4),
+      tMin: Number(day.tempmin ?? temp - 4),
+      hum: Number(cur.humidity ?? day.humidity ?? 65),
+      precip: Number(day.precip ?? cur.precip ?? 0),
+      precipProb: Number(day.precipprob ?? cur.precipprob ?? 0),
+      wind: Number(cur.windspeed ?? day.windspeed ?? 10),
+      pressure: Number(cur.pressure ?? day.pressure ?? 1013),
+      cond: cur.conditions || day.conditions || 'Visual Crossing'
+    };
+  }
+
+  function renderWeatherPanel(w, lat, lon, source = '') {
+    const { temp, tMax, tMin, hum, precip, precipProb, wind, pressure, cond } = w;
 
     // Evapotranspiracao de Referencia (Hargreaves-Samani simplificada, mm/dia)
     const td = Math.max(1, tMax - tMin);
@@ -927,7 +968,7 @@
 
     const summaryEl = document.getElementById('weather-summary');
     if (summaryEl) {
-      summaryEl.textContent = `Centróide (${lat.toFixed(4)}, ${lon.toFixed(4)}) · ${cond} · Tmáx ${tMax.toFixed(1)}°C / Tmín ${tMin.toFixed(1)}°C · Balanço Hídrico Hoje: ${(precip - et0).toFixed(1)} mm`;
+      summaryEl.textContent = `Fonte: ${source || cond} · Centróide (${lat.toFixed(4)}, ${lon.toFixed(4)}) · Tmáx ${tMax.toFixed(1)}°C / Tmín ${tMin.toFixed(1)}°C · Balanço Hídrico: ${(precip - et0).toFixed(1)} mm`;
     }
     const elTemp = document.getElementById('w-temp');
     if (elTemp) elTemp.textContent = `${temp.toFixed(1)}°C · UR ${hum.toFixed(0)}%`;
