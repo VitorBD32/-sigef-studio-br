@@ -275,6 +275,103 @@ body {
   margin-top: 0.4rem;
 }
 
+.filter-pills {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  flex: 1;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.filter-pill.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.badge-rural {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+.badge-urban {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+.territorial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.territorial-card {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.8rem 0.95rem;
+}
+
+.territorial-card h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.82rem;
+  color: var(--info);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.territorial-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.territorial-card small {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.confrontantes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+
+.confrontante-chip {
+  background: #0c131a;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.confrontante-chip strong {
+  display: block;
+  color: var(--text);
+  margin-bottom: 0.2rem;
+}
+
+.confrontante-chip span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
 .container {
   max-width: 1320px;
   margin: 0 auto;

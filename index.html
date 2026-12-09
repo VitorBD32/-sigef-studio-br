@@ -59,12 +59,18 @@ layout: null
     <div class="main-grid">
       <aside>
         <section class="panel">
-          <h2 data-i18n="sec_props">Imóveis Rurais (PostgreSQL)</h2>
-          <div class="property-list">
+          <h2 data-i18n="sec_props">Imóveis (Rurais &amp; Urbanos)</h2>
+          <div class="filter-pills" role="group" aria-label="Filtrar imóveis">
+            <button class="filter-pill active" data-filter="all">Todos</button>
+            <button class="filter-pill" data-filter="rural">🌾 Rurais</button>
+            <button class="filter-pill" data-filter="urbano">🏙️ Urbanos</button>
+          </div>
+          <div id="property-list" class="property-list">
             {% for prop in site.data.properties %}
-            <button class="property-btn" data-slug="{{ prop.slug }}">
+            <button class="property-btn" data-slug="{{ prop.slug }}" data-type="rural">
               <div class="property-title">{{ prop.name }}</div>
               <div class="property-meta">{{ prop.municipality }}/{{ prop.state_uf }} · Fuso {{ prop.utm_zone }}{{ prop.hemisphere }} · {{ prop.area_ha }} ha</div>
+              <span class="status-badge badge-rural">🌾 RURAL</span>
               {% if prop.sigef_compliant %}
               <span class="status-badge status-ok">SIGEF OK</span>
               {% else %}
@@ -94,8 +100,15 @@ layout: null
           </div>
           <div class="form-grid">
             <div>
-              <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_prop_name">Nome do Imóvel</label>
-              <input id="custom-name" type="text" />
+              <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_prop_name">Nome do Imóvel / Área</label>
+              <input id="custom-name" type="text" placeholder="Digite o nome do seu imóvel..." />
+            </div>
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);">Tipo de Imóvel (Legislação)</label>
+              <select id="property-zone-type">
+                <option value="rural" selected>🌾 Rural (INCRA/SIGEF · Lei 10.267/01)</option>
+                <option value="urbano">🏙️ Urbano (Municipal · Lei 6.766/79)</option>
+              </select>
             </div>
             <div>
               <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_utm_zone">Fuso UTM (Brasil: 18–25)</label>
@@ -113,7 +126,8 @@ layout: null
           </div>
           <textarea id="csv-input" class="code-input"></textarea>
           <div class="toolbar" style="margin-top:0.75rem;">
-            <button id="btn-recalc" class="btn btn-primary" style="width:100%;" data-i18n="btn_calc">Calcular UTM, Área &amp; Validar SIGEF</button>
+            <button id="btn-recalc" class="btn btn-primary" style="flex:1;" data-i18n="btn_calc">Calcular UTM, Área &amp; Validar</button>
+            <button id="btn-save-property" class="btn" style="flex:1;">💾 Salvar na Lista</button>
           </div>
         </section>
       </aside>
@@ -166,6 +180,29 @@ layout: null
           </div>
           <div id="map"></div>
           <div id="map-3d"></div>
+        </section>
+
+        <section class="panel">
+          <h3>🏛️ Enquadramento Territorial (Municipal · Estadual · Federal) &amp; Confrontantes</h3>
+          <div class="territorial-grid">
+            <div class="territorial-card">
+              <h4>🏛️ Esfera Municipal</h4>
+              <p id="terr-municipal">Carregando município...</p>
+              <small id="terr-municipal-law">Plano Diretor / Lei de Uso do Solo</small>
+            </div>
+            <div class="territorial-card">
+              <h4>🗺️ Esfera Estadual</h4>
+              <p id="terr-state">Carregando estado (UF)...</p>
+              <small id="terr-state-law">Órgão Ambiental Estadual / Cartório</small>
+            </div>
+            <div class="territorial-card">
+              <h4>🇧🇷 Esfera Federal</h4>
+              <p id="terr-federal">União — República Federativa do Brasil</p>
+              <small id="terr-federal-law">INCRA/SIGEF · CAR · FUNAI · ICMBio</small>
+            </div>
+          </div>
+          <h4 style="margin:0.5rem 0 0.5rem;font-size:0.86rem;color:var(--muted);">Confrontantes e Extensão de Divisas</h4>
+          <div id="confrontantes-grid" class="confrontantes-grid"></div>
         </section>
 
         <section class="panel">

@@ -656,9 +656,106 @@
     if (activeProp) renderProperty(activeProp);
   }
 
-  // Inicialização UI + Mapa Leaflet
-  const properties = window.SIGEF_PROPERTIES || [];
+  // Carrega imoveis do PostgreSQL + imoveis customizados salvos localmente pelo usuario
+  const baseProperties = (window.SIGEF_PROPERTIES || []).map((p) => ({ ...p, property_type: p.property_type || 'rural', is_custom: false }));
+  let savedCustomProps = [];
+  try {
+    savedCustomProps = JSON.parse(localStorage.getItem('sigef_saved_properties') || '[]');
+  } catch (_e) { savedCustomProps = []; }
+  const properties = [...baseProperties, ...savedCustomProps];
   let activeProp = properties[0] || null;
+  let activeFilter = 'all';
+
+  function persistCustomProperties() {
+    try {
+      const customs = properties.filter((p) => p.is_custom);
+      localStorage.setItem('sigef_saved_properties', JSON.stringify(customs));
+    } catch (_e) { /* ignore quota */ }
+  }
+
+  function renderPropertyList() {
+    const listEl = document.getElementById('property-list');
+    if (!listEl) return;
+    const filtered = properties.filter((p) => activeFilter === 'all' || (p.property_type || 'rural') === activeFilter);
+    listEl.innerHTML = filtered.map((p) => {
+      const pType = (p.property_type || 'rural').toLowerCase();
+      const typeBadge = pType === 'urbano'
+        ? '<span class="status-badge badge-urban">🏙️ URBANO</span>'
+        : '<span class="status-badge badge-rural">🌾 RURAL</span>';
+      const statusBadge = p.sigef_compliant
+        ? '<span class="status-badge status-ok">SIGEF OK</span>'
+        : '<span class="status-badge status-err">PENDÊNCIA</span>';
+      const isActive = activeProp && activeProp.slug === p.slug ? ' active' : '';
+      return `<button class="property-btn${isActive}" data-slug="${escapeHtml(p.slug)}" data-type="${escapeHtml(pType)}">
+        <div class="property-title">${escapeHtml(p.name)}</div>
+        <div class="property-meta">${escapeHtml(p.municipality || 'Brasil')}/${escapeHtml(p.state_uf || 'BR')} · Fuso ${p.utm_zone}${p.hemisphere || 'S'} · ${Number(p.area_ha || 0).toFixed(4)} ha</div>
+        ${typeBadge} ${statusBadge}
+      </button>`;
+    }).join('');
+
+    listEl.querySelectorAll('.property-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = properties.find((p) => p.slug === btn.dataset.slug);
+        if (found) renderProperty(found);
+      });
+    });
+  }
+
+  function updateTerritorialAndConfrontantes(prop, geoInfo = null) {
+    if (!prop) return;
+    const pType = (prop.property_type || document.getElementById('property-zone-type')?.value || 'rural').toLowerCase();
+    const city = (geoInfo && geoInfo.city) || prop.municipality || 'Município não identificado';
+    const state = (geoInfo && geoInfo.state) || prop.state_uf || 'UF';
+    const country = (geoInfo && geoInfo.country) || 'Brasil';
+
+    const elMun = document.getElementById('terr-municipal');
+    const elMunLaw = document.getElementById('terr-municipal-law');
+    const elSt = document.getElementById('terr-state');
+    const elStLaw = document.getElementById('terr-state-law');
+    const elFed = document.getElementById('terr-federal');
+    const elFedLaw = document.getElementById('terr-federal-law');
+
+    if (elMun) elMun.textContent = `${city} — ${pType === 'urbano' ? 'Perímetro Urbano (IPTU)' : 'Zona Rural (ITR)'}`;
+    if (elMunLaw) {
+      elMunLaw.textContent = pType === 'urbano'
+        ? 'Lei Federal nº 6.766/79 · Estatuto da Cidade (Lei 10.257/01) · Plano Diretor e Código de Obras Municipal'
+        : 'Cadastro Rural Municipal · Acesso Vicinal / Servidão · Limites de Divisa Municipal';
+    }
+    if (elSt) elSt.textContent = `${state} (${country})`;
+    if (elStLaw) {
+      elStLaw.textContent = pType === 'urbano'
+        ? 'Normas Estaduais de Parcelamento, Bombeiros (AVCB) e Licenciamento Ambiental Estadual'
+        : 'Órgão Ambiental Estadual (CAR/SEMA) · Cartório de Registro de Imóveis (Corregedoria Estadual)';
+    }
+    if (elFed) elFed.textContent = `${country} — ${pType === 'urbano' ? 'Domínio Urbano / SPU (se costa/rio federal)' : 'Jurisdição INCRA / SIGEF · IBAMA · FUNAI'}`;
+    if (elFedLaw) {
+      elFedLaw.textContent = pType === 'urbano'
+        ? 'Verificar Faixa de Marinha / Terreno da União (SPU) e Faixas de Domínio DNIT/ANTT'
+        : 'Lei nº 10.267/2001 (SIGEF) · Decreto 12.689/25 · Código Florestal (Lei 12.651/12) · FUNAI/ICMBio';
+    }
+
+    // Agrupa confrontantes por nome somando extensao de divisa
+    const confGrid = document.getElementById('confrontantes-grid');
+    if (confGrid && prop.segments) {
+      const grouped = {};
+      prop.segments.forEach((s) => {
+        const key = s.confrontante || 'Confrontante não informado';
+        if (!grouped[key]) grouped[key] = { totalDist: 0, count: 0, types: new Set(), firstAz: s.azimuth_dms };
+        grouped[key].totalDist += Number(s.distance_m || 0);
+        grouped[key].count += 1;
+        grouped[key].types.add(s.limit_type || 'LA1');
+      });
+      const entries = Object.entries(grouped);
+      confGrid.innerHTML = entries.length > 0
+        ? entries.map(([name, info]) => `
+            <div class="confrontante-chip">
+              <strong>${escapeHtml(name)}</strong>
+              <span>Extensão: ${info.totalDist.toFixed(2)} m · ${info.count} trecho(s) · Azimute inicial: ${escapeHtml(info.firstAz)} · Limite: ${escapeHtml([...info.types].join('/'))}</span>
+            </div>
+          `).join('')
+        : '<div class="confrontante-chip"><strong>Nenhum confrontante cadastrado</strong><span>Edite os confrontantes no CSV ou na tabela.</span></div>';
+    }
+  }
   let map = null;
   let polygonLayer = null;
   let markersLayer = null;
@@ -1076,28 +1173,28 @@
   // Prioridade: 1) Cloudflare Worker Proxy (SIGEF_WEATHER_PROXY_URL) | 2) BYOK localStorage | 3) Open-Meteo (gratuito, sem chave)
   let latestWeather = null;
 
-  async function fetchPlaceName(lat, lon) {
-    const geoCacheKey = `sigef_geo_${lat.toFixed(3)}_${lon.toFixed(3)}`;
+  async function fetchPlaceDetails(lat, lon) {
+    const geoCacheKey = `sigef_geo2_${lat.toFixed(3)}_${lon.toFixed(3)}`;
     try {
-      const cached = sessionStorage.getItem(geoCacheKey);
+      const cached = JSON.parse(sessionStorage.getItem(geoCacheKey) || 'null');
       if (cached) return cached;
     } catch (_e) { /* ignore */ }
 
     try {
       const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&localityLanguage=pt`;
       const resp = await fetch(url);
-      if (!resp.ok) return '';
+      if (!resp.ok) return null;
       const g = await resp.json();
-      const city = g.city || g.locality || '';
-      const state = g.principalSubdivision || '';
-      const country = g.countryName || '';
-      const label = [city, state, country].filter(Boolean).join(', ');
-      if (label) {
-        try { sessionStorage.setItem(geoCacheKey, label); } catch (_e) { /* ignore */ }
-      }
-      return label;
+      const info = {
+        city: g.city || g.locality || '',
+        state: g.principalSubdivision || '',
+        country: g.countryName || 'Brasil',
+        label: [g.city || g.locality, g.principalSubdivision, g.countryName].filter(Boolean).join(', ')
+      };
+      try { sessionStorage.setItem(geoCacheKey, JSON.stringify(info)); } catch (_e) { /* ignore */ }
+      return info;
     } catch (_e) {
-      return '';
+      return null;
     }
   }
 
@@ -1143,14 +1240,23 @@
     }
 
     try {
-      const [resp, resolvedPlace] = await Promise.all([fetch(url), fetchPlaceName(meanLat, meanLon)]);
+      const [resp, geoDetails] = await Promise.all([fetch(url), fetchPlaceDetails(meanLat, meanLon)]);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.json();
       const normalized = normalizeWeatherPayload(raw, source);
+      const resolvedPlace = (geoDetails && geoDetails.label) || '';
       const placeDisplay = resolvedPlace || areaLabel;
-      if (propRef && propRef.slug === 'levantamento-manual' && resolvedPlace) {
-        const titleEl = document.getElementById('prop-title');
-        if (titleEl) titleEl.textContent = `${propRef.name} — ${resolvedPlace}`;
+      if (propRef) {
+        if (geoDetails && geoDetails.city && (propRef.municipality === 'Brasil' || !propRef.municipality)) {
+          propRef.municipality = geoDetails.city;
+          propRef.state_uf = geoDetails.state || propRef.state_uf;
+          renderPropertyList();
+        }
+        updateTerritorialAndConfrontantes(propRef, geoDetails);
+        if (resolvedPlace) {
+          const titleEl = document.getElementById('prop-title');
+          if (titleEl) titleEl.textContent = `${propRef.name} (${geoDetails.city || propRef.municipality}/${geoDetails.state || propRef.state_uf})`;
+        }
       }
       try {
         sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: normalized, source, place: placeDisplay }));
@@ -1350,11 +1456,11 @@
     document.getElementById('csv-input').value = csvLines.join('\n');
     document.getElementById('custom-name').value = prop.name;
     document.getElementById('custom-zone').value = prop.utm_zone;
+    const typeSel = document.getElementById('property-zone-type');
+    if (typeSel) typeSel.value = prop.property_type || 'rural';
 
-    // Atualizar botões ativos
-    document.querySelectorAll('.property-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.slug === prop.slug);
-    });
+    updateTerritorialAndConfrontantes(prop);
+    renderPropertyList();
 
     // Atualizar mapa com vértices arrastáveis (se habilitado)
     if (map && prop.vertices.length > 0) {
@@ -1432,12 +1538,50 @@
       btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
     });
 
-    document.querySelectorAll('.property-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const found = properties.find((p) => p.slug === btn.dataset.slug);
-        if (found) renderProperty(found);
+    document.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeFilter = pill.dataset.filter || 'all';
+        renderPropertyList();
       });
     });
+
+    // Renomeacao em tempo real + classificacao Rural/Urbano
+    document.getElementById('custom-name')?.addEventListener('input', (e) => {
+      if (!activeProp) return;
+      const newName = e.target.value.trim();
+      if (!newName) return;
+      activeProp.name = newName;
+      document.getElementById('prop-title').textContent = `${activeProp.name} (${activeProp.municipality}/${activeProp.state_uf})`;
+      if (activeProp.is_custom) persistCustomProperties();
+      renderPropertyList();
+    });
+
+    document.getElementById('property-zone-type')?.addEventListener('change', (e) => {
+      if (!activeProp) return;
+      activeProp.property_type = e.target.value;
+      updateTerritorialAndConfrontantes(activeProp);
+      if (activeProp.is_custom) persistCustomProperties();
+      renderPropertyList();
+    });
+
+    document.getElementById('btn-save-property')?.addEventListener('click', () => {
+      if (!activeProp) return;
+      const typedName = (document.getElementById('custom-name')?.value || '').trim() || activeProp.name;
+      const pType = document.getElementById('property-zone-type')?.value || 'rural';
+      activeProp.name = typedName;
+      activeProp.property_type = pType;
+      activeProp.is_custom = true;
+      if (!properties.some((p) => p.slug === activeProp.slug)) {
+        properties.unshift(activeProp);
+      }
+      persistCustomProperties();
+      renderPropertyList();
+      alert(`"${typedName}" (${pType.toUpperCase()}) salvo na sua lista local!`);
+    });
+
+    renderPropertyList();
 
     function parseAndRecalculate(rawText) {
       const raw = (rawText || '').trim();
@@ -1601,14 +1745,21 @@
       }
       const meanLon = drawnPoints.reduce((a, p) => a + p.longitude, 0) / drawnPoints.length;
       const autoZone = Math.floor((meanLon + 180) / 6) + 1;
-      const customName = `Levantamento Manual (${new Date().toLocaleTimeString('pt-BR')})`;
+      const typedCustomName = (document.getElementById('custom-name')?.value || '').trim();
+      const customName = (typedCustomName && !properties.some((p) => p.name === typedCustomName))
+        ? typedCustomName
+        : `Área Demarcada (${new Date().toLocaleTimeString('pt-BR')})`;
+      const pType = document.getElementById('property-zone-type')?.value || 'rural';
+      const uniqueSlug = `area-${Date.now()}`;
       document.getElementById('custom-name').value = customName;
       document.getElementById('custom-zone').value = String(autoZone);
       const newProp = analyzeProperty({
-        slug: 'levantamento-manual',
+        slug: uniqueSlug,
         name: customName,
-        sncr_code: 'LEVANTAMENTO-CAMPO',
-        matricula: 'Poligonal Desenhada no Mapa',
+        property_type: pType,
+        is_custom: true,
+        sncr_code: pType === 'urbano' ? 'CADASTRO-URBANO-MUN' : 'LEVANTAMENTO-CAMPO',
+        matricula: pType === 'urbano' ? 'Lote Urbano Demarcado no Mapa' : 'Poligonal Rural Demarcada no Mapa',
         municipality: 'Brasil',
         state_uf: 'BR',
         owner_name: 'Proprietário',
@@ -1618,6 +1769,8 @@
         utm_zone: autoZone,
         hemisphere: drawnPoints[0].latitude < 0 ? 'S' : 'N'
       }, drawnPoints);
+      properties.unshift(newProp);
+      persistCustomProperties();
       setDrawingMode(false);
       drawPreviewLayer?.clearLayers();
       renderProperty(newProp);
