@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sigef-studio-br-v6';
+const CACHE_NAME = 'sigef-studio-br-v7';
 const ASSETS = [
   './',
   './index.html',

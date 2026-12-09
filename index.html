@@ -6,7 +6,7 @@ layout: null
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://geoportal.incra.gov.br https://geoserver.funai.gov.br; connect-src 'self' https://api.open-meteo.com https://weather.visualcrossing.com https://*.workers.dev;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://geoportal.incra.gov.br https://geoserver.funai.gov.br; connect-src 'self' https://api.open-meteo.com https://api.bigdatacloud.net https://weather.visualcrossing.com https://*.workers.dev;" />
   <link rel="manifest" href="{{ '/manifest.json' | relative_url }}" />
   <title>{{ site.title }} — Georreferenciamento INCRA/SIGEF &amp; SIRGAS 2000</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -209,6 +209,7 @@ layout: null
           <h3>
             <span data-i18n="sec_weather">🌦️ Clima em Tempo Real (Impacto em Hidrologia, Inundação, Obra, VANT e Agronomia)</span>
             <span class="toolbar" style="margin:0;">
+              <button id="btn-gps-location" class="btn">📍 Meu Local (GPS)</button>
               <button id="btn-fetch-weather" class="btn">🔄 Atualizar Clima</button>
               <button id="btn-apply-weather" class="btn btn-primary">⚡ Aplicar Clima nos Cálculos</button>
             </span>

@@ -873,25 +873,54 @@
   // Prioridade: 1) Cloudflare Worker Proxy (SIGEF_WEATHER_PROXY_URL) | 2) BYOK localStorage | 3) Open-Meteo (gratuito, sem chave)
   let latestWeather = null;
 
+  async function fetchPlaceName(lat, lon) {
+    const geoCacheKey = `sigef_geo_${lat.toFixed(3)}_${lon.toFixed(3)}`;
+    try {
+      const cached = sessionStorage.getItem(geoCacheKey);
+      if (cached) return cached;
+    } catch (_e) { /* ignore */ }
+
+    try {
+      const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&localityLanguage=pt`;
+      const resp = await fetch(url);
+      if (!resp.ok) return '';
+      const g = await resp.json();
+      const city = g.city || g.locality || '';
+      const state = g.principalSubdivision || '';
+      const country = g.countryName || '';
+      const label = [city, state, country].filter(Boolean).join(', ');
+      if (label) {
+        try { sessionStorage.setItem(geoCacheKey, label); } catch (_e) { /* ignore */ }
+      }
+      return label;
+    } catch (_e) {
+      return '';
+    }
+  }
+
   async function fetchLiveWeather(prop, forceRefresh = false) {
     if (!prop || !prop.vertices || prop.vertices.length === 0) return;
     const verts = prop.vertices;
     const meanLat = verts.reduce((a, v) => a + Number(v.latitude), 0) / verts.length;
     const meanLon = verts.reduce((a, v) => a + Number(v.longitude), 0) / verts.length;
-    const cacheKey = `sigef_wx_${meanLat.toFixed(2)}_${meanLon.toFixed(2)}`;
+    await fetchWeatherForCoords(meanLat, meanLon, prop.name || 'Área Selecionada', forceRefresh, prop);
+  }
+
+  async function fetchWeatherForCoords(meanLat, meanLon, areaLabel, forceRefresh = false, propRef = null) {
+    const cacheKey = `sigef_wx_${meanLat.toFixed(3)}_${meanLon.toFixed(3)}`;
     const summaryEl = document.getElementById('weather-summary');
 
     if (!forceRefresh) {
       try {
         const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
         if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) {
-          renderWeatherPanel(cached.data, meanLat, meanLon, cached.source);
+          renderWeatherPanel(cached.data, meanLat, meanLon, cached.source, cached.place || areaLabel);
           return;
         }
       } catch (_e) { /* ignore cache parse error */ }
     }
 
-    if (summaryEl) summaryEl.textContent = `Consultando clima em tempo real (${meanLat.toFixed(4)}, ${meanLon.toFixed(4)})...`;
+    if (summaryEl) summaryEl.textContent = `Consultando clima local para ${areaLabel} (${meanLat.toFixed(5)}, ${meanLon.toFixed(5)})...`;
 
     const proxyUrl = (window.SIGEF_WEATHER_PROXY_URL || localStorage.getItem('sigef_wx_proxy') || '').trim().replace(/\/$/, '');
     const byokKey = (localStorage.getItem('sigef_vc_key') || '').trim();
@@ -899,25 +928,30 @@
     let url = '';
     let source = 'Open-Meteo';
     if (proxyUrl) {
-      url = `${proxyUrl}?lat=${meanLat.toFixed(4)}&lon=${meanLon.toFixed(4)}`;
-      source = 'Visual Crossing (Proxy Cloudflare)';
+      url = `${proxyUrl}?lat=${meanLat.toFixed(5)}&lon=${meanLon.toFixed(5)}`;
+      source = 'Visual Crossing (Proxy)';
     } else if (byokKey) {
-      url = `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${meanLat.toFixed(4)},${meanLon.toFixed(4)}/today?unitGroup=metric&include=current,days&key=${encodeURIComponent(byokKey)}&contentType=json`;
+      url = `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${meanLat.toFixed(5)},${meanLon.toFixed(5)}/today?unitGroup=metric&include=current,days&key=${encodeURIComponent(byokKey)}&contentType=json`;
       source = 'Visual Crossing (BYOK)';
     } else {
-      url = `https://api.open-meteo.com/v1/forecast?latitude=${meanLat.toFixed(4)}&longitude=${meanLon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,surface_pressure&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=1`;
-      source = 'Open-Meteo (Sem Chave)';
+      url = `https://api.open-meteo.com/v1/forecast?latitude=${meanLat.toFixed(5)}&longitude=${meanLon.toFixed(5)}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,surface_pressure&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=1`;
+      source = 'Open-Meteo (Tempo Real)';
     }
 
     try {
-      const resp = await fetch(url);
+      const [resp, resolvedPlace] = await Promise.all([fetch(url), fetchPlaceName(meanLat, meanLon)]);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.json();
       const normalized = normalizeWeatherPayload(raw, source);
+      const placeDisplay = resolvedPlace || areaLabel;
+      if (propRef && propRef.slug === 'levantamento-manual' && resolvedPlace) {
+        const titleEl = document.getElementById('prop-title');
+        if (titleEl) titleEl.textContent = `${propRef.name} — ${resolvedPlace}`;
+      }
       try {
-        sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: normalized, source }));
+        sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: normalized, source, place: placeDisplay }));
       } catch (_e) { /* ignore storage quota */ }
-      renderWeatherPanel(normalized, meanLat, meanLon, source);
+      renderWeatherPanel(normalized, meanLat, meanLon, source, placeDisplay);
     } catch (err) {
       if (summaryEl) summaryEl.textContent = `Clima offline ou indisponível (${err.message}). Usando parâmetros manuais.`;
     }
@@ -956,7 +990,7 @@
     };
   }
 
-  function renderWeatherPanel(w, lat, lon, source = '') {
+  function renderWeatherPanel(w, lat, lon, source = '', placeLabel = '') {
     const { temp, tMax, tMin, hum, precip, precipProb, wind, pressure, cond } = w;
 
     // Evapotranspiracao de Referencia (Hargreaves-Samani simplificada, mm/dia)
@@ -968,7 +1002,8 @@
 
     const summaryEl = document.getElementById('weather-summary');
     if (summaryEl) {
-      summaryEl.textContent = `Fonte: ${source || cond} · Centróide (${lat.toFixed(4)}, ${lon.toFixed(4)}) · Tmáx ${tMax.toFixed(1)}°C / Tmín ${tMin.toFixed(1)}°C · Balanço Hídrico: ${(precip - et0).toFixed(1)} mm`;
+      const locTxt = placeLabel ? `📍 ${placeLabel} ` : '';
+      summaryEl.textContent = `${locTxt}(${lat.toFixed(5)}, ${lon.toFixed(5)}) · ${source || cond} · Tmáx ${tMax.toFixed(1)}°C / Tmín ${tMin.toFixed(1)}°C · Balanço Hídrico: ${(precip - et0).toFixed(1)} mm`;
     }
     const elTemp = document.getElementById('w-temp');
     if (elTemp) elTemp.textContent = `${temp.toFixed(1)}°C · UR ${hum.toFixed(0)}%`;
@@ -1465,6 +1500,23 @@
         dashArray: '8,5',
         fillOpacity: 0.08
       }).bindPopup(`<strong>Faixa Paralela PA1 (Offset ${offsetM}m)</strong><br>Gerada para Faixa de Domínio / APP`).addTo(offsetLayer);
+    });
+
+    document.getElementById('btn-gps-location')?.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        alert('Geolocalização GPS não suportada neste navegador.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          if (map) map.setView([lat, lon], 15);
+          fetchWeatherForCoords(lat, lon, 'Sua Localização Atual (GPS)', true);
+        },
+        (err) => alert(`Não foi possível obter a localização GPS (${err.message}).`),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
     });
 
     document.getElementById('btn-fetch-weather')?.addEventListener('click', () => {
