@@ -1168,6 +1168,7 @@
     document.getElementById('memorial-output').textContent = prop.memorial_text;
     updateAdvancedAudit(prop);
     fetchLiveWeather(prop, false);
+    if (window.Map3DTerrain) window.Map3DTerrain.update(prop);
 
     // Preencher editor CSV com os vértices atuais
     const csvLines = prop.vertices.map((v) =>
@@ -1605,6 +1606,28 @@
       sessionStorage.removeItem('sigef_lgpd_gps');
       updateLgpdUi();
       if (activeProp) fetchLiveWeather(activeProp, false);
+    });
+
+    let is3DMapActive = false;
+    document.getElementById('btn-toggle-3d-map')?.addEventListener('click', () => {
+      is3DMapActive = !is3DMapActive;
+      const map2dEl = document.getElementById('map');
+      const map3dEl = document.getElementById('map-3d');
+      const btn3d = document.getElementById('btn-toggle-3d-map');
+      const btnFly1m = document.getElementById('btn-fly-1m');
+      if (map2dEl) map2dEl.style.display = is3DMapActive ? 'none' : 'block';
+      if (map3dEl) map3dEl.style.display = is3DMapActive ? 'block' : 'none';
+      if (btnFly1m) btnFly1m.style.display = is3DMapActive ? 'inline-block' : 'none';
+      if (btn3d) btn3d.textContent = is3DMapActive ? '🗺️ Voltar ao Mapa 2D' : '🏔️ Terreno 3D Real (Zoom 1m)';
+      if (is3DMapActive && window.Map3DTerrain) {
+        window.Map3DTerrain.open(activeProp);
+      } else if (map) {
+        setTimeout(() => map.invalidateSize(), 100);
+      }
+    });
+
+    document.getElementById('btn-fly-1m')?.addEventListener('click', () => {
+      if (window.Map3DTerrain) window.Map3DTerrain.fly1m(activeProp);
     });
 
     document.getElementById('btn-fetch-weather')?.addEventListener('click', () => {

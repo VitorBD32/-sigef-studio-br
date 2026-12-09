@@ -1,10 +1,11 @@
-const CACHE_NAME = 'sigef-studio-br-v9';
+const CACHE_NAME = 'sigef-studio-br-v10';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/style.css',
   './assets/js/sigef-app.js',
   './assets/js/civil3d-viewer.js',
+  './assets/js/map3d-terrain.js',
   './manifest.json'
 ];
 
