@@ -198,6 +198,14 @@ body {
   gap: 1rem;
 }
 
+.c3d-grid.expanded {
+  grid-template-columns: 1fr;
+}
+
+.c3d-grid.expanded .c3d-canvas {
+  min-height: 440px;
+}
+
 @media (max-width: 900px) {
   .c3d-grid {
     grid-template-columns: 1fr;
