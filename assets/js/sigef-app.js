@@ -261,10 +261,14 @@
       lbl_prop_name: 'Nome do Imóvel',
       lbl_utm_zone: 'Fuso UTM (Brasil: 18–25)',
       btn_calc: 'Calcular UTM, Área & Validar SIGEF',
-      m_area_ha: 'Área (Hectares)',
+      m_area_sgl: 'Área Oficial SGL (NTGIR 3ª)',
+      m_area_ha: 'Área UTM',
+      m_area_km2: 'Área em km²',
       m_area_alq: 'Área (Alqueire SP)',
       m_perim: 'Perímetro',
+      m_score: 'Nota Pré-SIGEF',
       m_status: 'Status INCRA/SIGEF',
+      lbl_area_unit: 'Unidade de Medida da Área',
       sec_adv: 'Auditoria Geodésica & Ambiental Avançada (NBR 13.133 · Código Florestal)',
       lbl_biome: 'Bioma (Reserva Legal — Lei 12.651/2012)',
       lbl_mf: 'Módulo Fiscal do Município (ha)',
@@ -311,10 +315,14 @@
       lbl_prop_name: 'Property Name',
       lbl_utm_zone: 'UTM Zone (Brazil: 18–25)',
       btn_calc: 'Compute UTM, Area & Validate SIGEF',
-      m_area_ha: 'Area (Hectares)',
+      m_area_sgl: 'Official SGL Area (NTGIR 3rd)',
+      m_area_ha: 'UTM Area',
+      m_area_km2: 'Area in km²',
       m_area_alq: 'Area (Alqueire SP)',
       m_perim: 'Perimeter',
+      m_score: 'Pre-SIGEF Score',
       m_status: 'INCRA/SIGEF Status',
+      lbl_area_unit: 'Area Measurement Unit',
       sec_adv: 'Advanced Geodetic & Environmental Audit (NBR 13.133 · Forest Code)',
       lbl_biome: 'Biome (Legal Reserve — Law 12.651/2012)',
       lbl_mf: 'Municipal Fiscal Module (ha)',
@@ -361,10 +369,14 @@
       lbl_prop_name: 'Nombre del Inmueble',
       lbl_utm_zone: 'Huso UTM (Brasil: 18–25)',
       btn_calc: 'Calcular UTM, Área y Validar SIGEF',
-      m_area_ha: 'Área (Hectáreas)',
+      m_area_sgl: 'Área Oficial SGL (NTGIR 3ª)',
+      m_area_ha: 'Área UTM',
+      m_area_km2: 'Área en km²',
       m_area_alq: 'Área (Alqueire SP)',
       m_perim: 'Perímetro',
+      m_score: 'Nota Pre-SIGEF',
       m_status: 'Estado INCRA/SIGEF',
+      lbl_area_unit: 'Unidad de Medida de Área',
       sec_adv: 'Auditoría Geodésica y Ambiental Avanzada (NBR 13.133 · Código Forestal)',
       lbl_biome: 'Bioma (Reserva Legal — Ley 12.651/2012)',
       lbl_mf: 'Módulo Fiscal Municipal (ha)',
@@ -592,7 +604,8 @@
       : (isClockwise
         ? `<span class="status-badge status-ok">${t('topo_cw')}</span>`
         : `<span class="status-badge status-err">${t('topo_ccw')}</span>`);
-    document.getElementById('adv-rl').textContent = `${rlHa.toFixed(4)} ha (${Math.round(biomePct * 100)}%)`;
+    const rlUnit = document.getElementById('area-unit-select')?.value || 'ha';
+    document.getElementById('adv-rl').textContent = `${formatAreaFromM2(rlHa * 10000, rlUnit)} (${Math.round(biomePct * 100)}%)`;
     document.getElementById('adv-mf').textContent = `${numMf.toFixed(2)} MF · ${mfClass}`;
     updateMultiEngineering(prop);
   }
@@ -681,17 +694,36 @@
     if (window.Civil3DViewer) window.Civil3DViewer.update(prop);
   }
 
+  const AREA_UNITS = {
+    ha: { factor: 10000.0, suffix: 'ha', decimals: 4 },
+    km2: { factor: 1000000.0, suffix: 'km²', decimals: 6 },
+    m2: { factor: 1.0, suffix: 'm²', decimals: 2 },
+    alq_sp: { factor: 24200.0, suffix: 'alq SP', decimals: 4 },
+    alq_mg: { factor: 48400.0, suffix: 'alq MG/GO', decimals: 4 },
+    alq_norte: { factor: 27225.0, suffix: 'alq N', decimals: 4 },
+    tarefa_ba: { factor: 4356.0, suffix: 'tar BA', decimals: 4 },
+    acre: { factor: 4046.8564224, suffix: 'ac', decimals: 4 }
+  };
+
+  function formatAreaFromM2(areaM2, unitKey) {
+    const unit = AREA_UNITS[unitKey] || AREA_UNITS.ha;
+    const val = Number(areaM2 || 0) / unit.factor;
+    return `${val.toLocaleString('pt-BR', { minimumFractionDigits: unit.decimals, maximumFractionDigits: unit.decimals })} ${unit.suffix}`;
+  }
+
   function renderProperty(prop, options = {}) {
     if (!prop) return;
     activeProp = prop;
 
+    const selectedUnit = document.getElementById('area-unit-select')?.value || 'ha';
+    const areaM2 = Number(prop.area_m2 || 0);
     const sgl = computeSglMetrics(prop.vertices);
     document.getElementById('prop-title').textContent = `${prop.name} (${prop.municipality}/${prop.state_uf})`;
     document.getElementById('prop-subtitle').textContent = `${prop.sncr_code} · ${prop.matricula} · Fuso ${prop.utm_zone}${prop.hemisphere || 'S'} (${prop.datum || 'SIRGAS 2000'})`;
     const sglEl = document.getElementById('m-area-sgl');
-    if (sglEl) sglEl.textContent = `${sgl.area_ha.toFixed(4)} ha`;
-    document.getElementById('m-area-ha').textContent = `${Number(prop.area_ha).toFixed(4)} ha`;
-    document.getElementById('m-area-alq').textContent = `${Number(prop.area_alqueire_sp).toFixed(4)} alq`;
+    if (sglEl) sglEl.textContent = formatAreaFromM2(sgl.area_m2, selectedUnit);
+    document.getElementById('m-area-ha').textContent = formatAreaFromM2(areaM2, selectedUnit);
+    document.getElementById('m-area-alq').textContent = formatAreaFromM2(sgl.area_m2, 'km2');
     document.getElementById('m-perimeter').textContent = `${Number(prop.perimeter_m).toFixed(2)} m`;
     document.getElementById('m-status').innerHTML = prop.sigef_compliant
       ? `<span class="status-badge status-ok">${t('status_ok')}</span>`
@@ -941,6 +973,9 @@
 
     document.getElementById('biome-select')?.addEventListener('change', () => updateAdvancedAudit(activeProp));
     document.getElementById('fiscal-module-ha')?.addEventListener('input', () => updateAdvancedAudit(activeProp));
+    document.getElementById('area-unit-select')?.addEventListener('change', () => {
+      if (activeProp) renderProperty(activeProp, { skipFitBounds: true });
+    });
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

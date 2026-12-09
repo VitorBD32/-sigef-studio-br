@@ -115,10 +115,26 @@ layout: null
           <h2 id="prop-title">Carregando imóvel...</h2>
           <p id="prop-subtitle" style="font-size:0.84rem;color:var(--muted);margin-top:-0.4rem;"></p>
 
+          <div class="form-grid" style="margin-bottom:0.5rem;">
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_area_unit">Unidade de Medida da Área</label>
+              <select id="area-unit-select">
+                <option value="ha" selected>Hectares (ha)</option>
+                <option value="km2">Quilômetros quadrados (km²)</option>
+                <option value="m2">Metros quadrados (m²)</option>
+                <option value="alq_sp">Alqueire Paulista (24.200 m²)</option>
+                <option value="alq_mg">Alqueire Mineiro/Goiano (48.400 m²)</option>
+                <option value="alq_norte">Alqueire do Norte (27.225 m²)</option>
+                <option value="tarefa_ba">Tarefa Baiana (4.356 m²)</option>
+                <option value="acre">Acres (4.046,86 m²)</option>
+              </select>
+            </div>
+          </div>
+
           <div class="metrics-row">
             <div class="metric-box"><span data-i18n="m_area_sgl">Área Oficial SGL (NTGIR 3ª)</span><strong id="m-area-sgl">-</strong></div>
-            <div class="metric-box"><span data-i18n="m_area_ha">Área UTM (Hectares)</span><strong id="m-area-ha">-</strong></div>
-            <div class="metric-box"><span data-i18n="m_area_alq">Área (Alqueire SP)</span><strong id="m-area-alq">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_area_ha">Área UTM</span><strong id="m-area-ha">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_area_km2">Área em km²</span><strong id="m-area-alq">-</strong></div>
             <div class="metric-box"><span data-i18n="m_perim">Perímetro</span><strong id="m-perimeter">-</strong></div>
             <div class="metric-box"><span data-i18n="m_score">Nota Pré-SIGEF</span><strong id="m-score">-</strong></div>
             <div class="metric-box"><span data-i18n="m_status">Status INCRA/SIGEF</span><div id="m-status">-</div></div>
