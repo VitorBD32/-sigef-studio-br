@@ -85,6 +85,13 @@ layout: null
             <label for="csv-file-input" class="file-upload-label" data-i18n="btn_upload">📂 Importar .CSV, .XLSX ou .ODS</label>
             <input id="csv-file-input" type="file" accept=".csv,.txt,.xlsx,.xls,.ods" style="display:none;" />
           </div>
+          <div class="file-upload-row">
+            <button id="btn-field-import" type="button" class="file-upload-label" style="border-color:var(--accent);color:var(--accent);">📡 Estação Total / Drone (.GSI, .KML, .GPX, .GeoJSON, .XYZ)</button>
+            <input id="field-file-input" type="file" accept=".gsi,.kml,.gpx,.geojson,.json,.xyz,.pts,.txt,.csv" style="display:none;" />
+          </div>
+          <div style="margin-bottom:0.65rem;">
+            <button id="btn-wipe-private" type="button" class="btn" style="width:100%;font-size:0.78rem;color:#fca5a5;">🧹 Limpar Dados Sigilosos da Memória</button>
+          </div>
           <div class="form-grid">
             <div>
               <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_prop_name">Nome do Imóvel</label>
@@ -486,6 +493,29 @@ layout: null
   <footer>
     SIGEF Studio BR · Desenvolvido em Ruby (Jekyll) + PostgreSQL (<code>geo_agrimensura_br</code>) · Implantado no AWS Amplify Free Tier · Conformidade LGPD (Lei nº 13.709/2018)
   </footer>
+
+  <!-- Modal Interativo de Sigilo e Conformidade Legal (Estação Total / Drone) -->
+  <div id="legal-import-modal" class="lgpd-backdrop" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+    <div class="lgpd-modal">
+      <h3 id="legal-modal-title">🛡️ Sigilo Profissional e Conformidade Legal (Estação Total / Drone)</h3>
+      <p style="font-size:0.84rem;color:var(--muted);margin:0 0 0.5rem;">
+        Seus dados de levantamento de campo são processados com <strong>Sigilo Absoluto (Zero-Upload)</strong>:
+      </p>
+      <ul class="lgpd-list">
+        <li><strong>Privacidade &amp; LGPD (Lei nº 13.709/2018):</strong> o arquivo é lido <strong>100% na memória local do seu navegador</strong> e nunca é enviado a servidores externos ou armazenado em banco de dados.</li>
+        <li><strong>Integridade Normativa (INCRA/SIGEF &amp; Código Florestal):</strong> esta plataforma é de apoio técnico lícito (Lei 10.267/2001, Lei 12.651/2012 e Lei 5.194/1966 — CREA/ART). É expressamente vedado utilizá-la para adulteração de coordenadas, fraude fundiária, omissão de APP/Reserva Legal ou burla à legislação brasileira.</li>
+        <li><strong>Drones / VANTs (ANAC &amp; DECEA):</strong> levantamentos aerofotogramétricos devem atender ao RBAC-E nº 94 (ANAC) e autorizações SARPAS (DECEA).</li>
+      </ul>
+      <label class="map-toggle" style="margin-bottom:0.9rem;font-size:0.8rem;">
+        <input id="legal-accept-check" type="checkbox" />
+        <span>Declaro ciência do sigilo local e comprometo-me a usar os dados em conformidade com a legislação brasileira.</span>
+      </label>
+      <div class="toolbar" style="justify-content:flex-end;margin:0;">
+        <button id="btn-legal-cancel" class="btn">Cancelar</button>
+        <button id="btn-legal-confirm" class="btn btn-primary">🛡️ Confirmar e Selecionar Arquivo</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Interativo de Consentimento LGPD (GPS) -->
   <div id="lgpd-modal" class="lgpd-backdrop" role="dialog" aria-modal="true" aria-labelledby="lgpd-modal-title">

@@ -144,6 +144,179 @@
     };
   }
 
+  function utmToLatLon(easting, northing, zone = 23, hemisphere = 'S') {
+    const x = Number(easting) - 500000.0;
+    let y = Number(northing);
+    if (String(hemisphere).toUpperCase() === 'S') y -= 10000000.0;
+
+    const e1 = (1 - Math.sqrt(1 - GRS80_E2)) / (1 + Math.sqrt(1 - GRS80_E2));
+    const M = y / UTM_K0;
+    const mu = M / (GRS80_A * (1 - GRS80_E2 / 4 - (3 * GRS80_E2 * GRS80_E2) / 64 - (5 * Math.pow(GRS80_E2, 3)) / 256));
+    const phi1 = mu
+      + ((3 * e1) / 2 - (27 * Math.pow(e1, 3)) / 32) * Math.sin(2 * mu)
+      + ((21 * e1 * e1) / 16 - (55 * Math.pow(e1, 4)) / 32) * Math.sin(4 * mu)
+      + ((151 * Math.pow(e1, 3)) / 96) * Math.sin(6 * mu)
+      + ((1097 * Math.pow(e1, 4)) / 512) * Math.sin(8 * mu);
+
+    const sinP = Math.sin(phi1);
+    const cosP = Math.cos(phi1);
+    const tanP = Math.tan(phi1);
+    const N1 = GRS80_A / Math.sqrt(1 - GRS80_E2 * sinP * sinP);
+    const T1 = tanP * tanP;
+    const C1 = GRS80_EP2 * cosP * cosP;
+    const R1 = (GRS80_A * (1 - GRS80_E2)) / Math.pow(1 - GRS80_E2 * sinP * sinP, 1.5);
+    const D = x / (N1 * UTM_K0);
+
+    const latRad = phi1 - ((N1 * tanP) / R1) * (
+      (D * D) / 2
+      - ((5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * GRS80_EP2) * Math.pow(D, 4)) / 24
+      + ((61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * GRS80_EP2 - 3 * C1 * C1) * Math.pow(D, 6)) / 720
+    );
+    const lon0 = degToRad((Number(zone) - 1) * 6 - 180 + 3);
+    const lonRad = lon0 + (
+      D
+      - ((1 + 2 * T1 + C1) * Math.pow(D, 3)) / 6
+      + ((5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * GRS80_EP2 + 24 * T1 * T1) * Math.pow(D, 5)) / 120
+    ) / cosP;
+
+    return {
+      latitude: Number(radToDeg(latRad).toFixed(7)),
+      longitude: Number(radToDeg(lonRad).toFixed(7))
+    };
+  }
+
+  function parseFieldEquipmentFile(filename, text, utmZone) {
+    const lower = filename.toLowerCase();
+    const vertices = [];
+
+    // 1. Leica GSI (Estacao Total)
+    if (lower.endsWith('.gsi')) {
+      text.split(/\r?\n/).forEach((line) => {
+        const codeM = line.match(/11\d{4}[+-]([0-9A-Za-z]+)/);
+        const eM = line.match(/81\.\.\d{2}([+-]\d+)/);
+        const nM = line.match(/82\.\.\d{2}([+-]\d+)/);
+        const zM = line.match(/83\.\.\d{2}([+-]\d+)/);
+        if (!eM || !nM) return;
+        const ll = utmToLatLon(parseFloat(eM[1]) / 1000, parseFloat(nM[1]) / 1000, utmZone, 'S');
+        vertices.push({
+          seq_order: vertices.length + 1,
+          code: codeM ? codeM[1].replace(/^0+/, '') || `ET-${vertices.length + 1}` : `ET-${vertices.length + 1}`,
+          latitude: ll.latitude,
+          longitude: ll.longitude,
+          altitude: zM ? Number((parseFloat(zM[1]) / 1000).toFixed(3)) : 0,
+          sigma_x: 0.02, sigma_y: 0.02, limit_type: 'LA1',
+          confrontante: 'Estação Total (Leica GSI — Local)'
+        });
+      });
+      return vertices;
+    }
+
+    // 2. KML (Drone / DJI / Pix4D / Google Earth)
+    if (lower.endsWith('.kml')) {
+      const m = text.match(/<coordinates>([\s\S]*?)<\/coordinates>/i);
+      if (m) {
+        const pts = m[1].trim().split(/\s+/).map((tok) => {
+          const [lon, lat, alt] = tok.split(',').map(Number);
+          return (!Number.isNaN(lat) && !Number.isNaN(lon)) ? { lat, lon, alt: Number(alt || 0) } : null;
+        }).filter(Boolean);
+        if (pts.length > 3 && pts[0].lat === pts[pts.length - 1].lat && pts[0].lon === pts[pts.length - 1].lon) pts.pop();
+        pts.forEach((p, idx) => {
+          vertices.push({
+            seq_order: idx + 1,
+            code: `DR-${String(idx + 1).padStart(4, '0')}`,
+            latitude: Number(p.lat.toFixed(7)),
+            longitude: Number(p.lon.toFixed(7)),
+            altitude: Number(p.alt.toFixed(2)),
+            sigma_x: 0.08, sigma_y: 0.08, limit_type: 'LA1',
+            confrontante: 'Levantamento Drone/VANT (KML — Local)'
+          });
+        });
+      }
+      return vertices;
+    }
+
+    // 3. GPX (GNSS RTK / Drone Track)
+    if (lower.endsWith('.gpx')) {
+      const regex = /lat="([-0-9.]+)"\s+lon="([-0-9.]+)"[^>]*>(?:[\s\S]*?<ele>([-0-9.]+)<\/ele>)?/gi;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        vertices.push({
+          seq_order: vertices.length + 1,
+          code: `GNSS-${String(vertices.length + 1).padStart(4, '0')}`,
+          latitude: Number(parseFloat(match[1]).toFixed(7)),
+          longitude: Number(parseFloat(match[2]).toFixed(7)),
+          altitude: match[3] ? Number(parseFloat(match[3]).toFixed(2)) : 0,
+          sigma_x: 0.05, sigma_y: 0.05, limit_type: 'LA1',
+          confrontante: 'Levantamento GNSS/Drone (GPX — Local)'
+        });
+      }
+      return vertices;
+    }
+
+    // 4. GeoJSON (WebODM / QGIS / DroneDeploy)
+    if (lower.endsWith('.geojson') || lower.endsWith('.json')) {
+      try {
+        const gj = JSON.parse(text);
+        const feat = gj.type === 'FeatureCollection' ? gj.features[0] : (gj.type === 'Feature' ? gj : { geometry: gj });
+        const geom = feat && feat.geometry;
+        let ring = [];
+        if (geom && geom.type === 'Polygon') ring = geom.coordinates[0] || [];
+        else if (geom && geom.type === 'MultiPolygon') ring = (geom.coordinates[0] && geom.coordinates[0][0]) || [];
+        if (ring.length > 3 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) ring = ring.slice(0, -1);
+        ring.forEach((c, idx) => {
+          vertices.push({
+            seq_order: idx + 1,
+            code: `GJ-${String(idx + 1).padStart(4, '0')}`,
+            latitude: Number(Number(c[1]).toFixed(7)),
+            longitude: Number(Number(c[0]).toFixed(7)),
+            altitude: Number(Number(c[2] || 0).toFixed(2)),
+            sigma_x: 0.08, sigma_y: 0.08, limit_type: 'LA1',
+            confrontante: 'GeoJSON Drone/GIS (Local)'
+          });
+        });
+      } catch (_e) { /* invalid json */ }
+      return vertices;
+    }
+
+    // 5. XYZ / PTS / TXT / CSV de Estacao Total (detecta automaticamente UTM E/N vs Lat/Lon)
+    text.split(/\r?\n/).forEach((line) => {
+      const clean = line.trim();
+      if (!clean) return;
+      const parts = clean.split(/[;,\t\s]+/).map((s) => s.replace(/^"|"$/g, ''));
+      if (parts.length < 3) return;
+      let code = parts[0];
+      let v1 = parseFloat(parts[1]);
+      let v2 = parseFloat(parts[2]);
+      let alt = parseFloat(parts[3] || '0');
+      if (Number.isNaN(v1) || Number.isNaN(v2)) return;
+
+      let lat, lon;
+      if (Math.abs(v1) > 180 || Math.abs(v2) > 180) {
+        // Coordenadas UTM (Easting ~ 160k..840k, Northing ~ 0..10M)
+        const easting = v1 < 1000000 ? v1 : v2;
+        const northing = v1 < 1000000 ? v2 : v1;
+        const ll = utmToLatLon(easting, northing, utmZone, 'S');
+        lat = ll.latitude;
+        lon = ll.longitude;
+      } else {
+        lat = v1;
+        lon = v2;
+      }
+      if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+        vertices.push({
+          seq_order: vertices.length + 1,
+          code: code || `ET-${vertices.length + 1}`,
+          latitude: Number(lat.toFixed(7)),
+          longitude: Number(lon.toFixed(7)),
+          altitude: Number.isNaN(alt) ? 0 : Number(alt.toFixed(3)),
+          sigma_x: 0.03, sigma_y: 0.03, limit_type: 'LA1',
+          confrontante: 'Estação Total / Drone (Local)'
+        });
+      }
+    });
+    return vertices;
+  }
+
   function analyzeProperty(prop, rawVertices) {
     const zone = Number(prop.utm_zone) || 23;
     const vertices = rawVertices.map((v, idx) => {
@@ -1628,6 +1801,77 @@
 
     document.getElementById('btn-fly-1m')?.addEventListener('click', () => {
       if (window.Map3DTerrain) window.Map3DTerrain.fly1m(activeProp);
+    });
+
+    const legalModal = document.getElementById('legal-import-modal');
+    const fieldFileInput = document.getElementById('field-file-input');
+
+    document.getElementById('btn-field-import')?.addEventListener('click', () => {
+      if (legalModal) legalModal.classList.add('open');
+    });
+
+    document.getElementById('btn-legal-cancel')?.addEventListener('click', () => {
+      if (legalModal) legalModal.classList.remove('open');
+    });
+
+    document.getElementById('btn-legal-confirm')?.addEventListener('click', () => {
+      const checked = document.getElementById('legal-accept-check')?.checked;
+      if (!checked) {
+        alert('Marque a declaração de sigilo e conformidade legal brasileira antes de importar os dados.');
+        return;
+      }
+      if (legalModal) legalModal.classList.remove('open');
+      if (fieldFileInput) fieldFileInput.click();
+    });
+
+    fieldFileInput?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Arquivo excede o limite de segurança de 5 MB.');
+        fieldFileInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const content = String(evt.target.result || '');
+        const zone = Number(document.getElementById('custom-zone')?.value || '23');
+        const verts = parseFieldEquipmentFile(file.name, content, zone);
+        if (verts.length < 3) {
+          alert('Não foram encontrados pelo menos 3 vértices válidos no arquivo de Estação Total / Drone.');
+          return;
+        }
+        const cleanName = file.name.replace(/\.[^.]+$/, '');
+        const meanLon = verts.reduce((a, v) => a + v.longitude, 0) / verts.length;
+        const autoZone = Math.floor((meanLon + 180) / 6) + 1;
+        document.getElementById('custom-name').value = cleanName;
+        document.getElementById('custom-zone').value = String(autoZone);
+        const importedProp = analyzeProperty({
+          slug: 'levantamento-sigiloso-local',
+          name: `${cleanName} (Sigiloso Local)`,
+          sncr_code: 'PROCESSAMENTO-LOCAL-LGPD',
+          matricula: 'Estação Total / Drone — Zero-Upload',
+          municipality: 'Brasil',
+          state_uf: 'BR',
+          owner_name: 'Sigiloso (Processado Localmente)',
+          rt_name: 'Eng. Responsável (CREA/ART)',
+          rt_crea: 'CREA-BR',
+          datum: 'SIRGAS 2000',
+          utm_zone: autoZone,
+          hemisphere: verts[0].latitude < 0 ? 'S' : 'N'
+        }, verts);
+        renderProperty(importedProp);
+      };
+      reader.readAsText(file, 'UTF-8');
+      fieldFileInput.value = '';
+    });
+
+    document.getElementById('btn-wipe-private')?.addEventListener('click', () => {
+      sessionStorage.clear();
+      if (properties[0]) {
+        renderProperty(properties[0]);
+      }
+      alert('Dados sigilosos e cache de sessão removidos da memória do navegador.');
     });
 
     document.getElementById('btn-fetch-weather')?.addEventListener('click', () => {
