@@ -1693,32 +1693,97 @@
       XLSX.writeFile(wb, `${activeProp.slug || 'imovel'}-sigef.ods`, { bookType: 'ods' });
     });
 
-    // Construtor de Paralela / Offset PA1 (Civil 3D) no Mapa
+    // Construtor de Paralela / Offset PA1 (Civil 3D) exato em UTM + feedback visual e exportacao CSV
+    let lastPa1Vertices = [];
     document.getElementById('btn-apply-offset')?.addEventListener('click', () => {
-      if (!activeProp || !map || !offsetLayer || activeProp.vertices.length < 3) return;
-      const offsetM = parseFloat(document.getElementById('c3d-offset-m')?.value || '15');
-      const degPerMeter = 1 / 111320;
+      if (!activeProp || !activeProp.vertices || activeProp.vertices.length < 3) return;
+      const offsetM = Math.max(0.5, parseFloat(document.getElementById('c3d-offset-m')?.value || '15'));
       const verts = activeProp.vertices;
-      const meanLat = verts.reduce((a, v) => a + Number(v.latitude), 0) / verts.length;
-      const meanLon = verts.reduce((a, v) => a + Number(v.longitude), 0) / verts.length;
-      const cosLat = Math.cos(degToRad(meanLat));
+      const zone = Number(activeProp.utm_zone || 23);
+      const hemi = activeProp.hemisphere || 'S';
 
-      const offsetLatLngs = verts.map((v) => {
-        const dy = Number(v.latitude) - meanLat;
-        const dx = (Number(v.longitude) - meanLon) * cosLat;
-        const len = Math.hypot(dx, dy) || 1;
-        const shiftLat = (dy / len) * offsetM * degPerMeter;
-        const shiftLon = ((dx / len) * offsetM * degPerMeter) / cosLat;
-        return [Number(v.latitude) - shiftLat, Number(v.longitude) - shiftLon];
+      const meanE = verts.reduce((a, v) => a + Number(v.easting), 0) / verts.length;
+      const meanN = verts.reduce((a, v) => a + Number(v.northing), 0) / verts.length;
+
+      const pa1Verts = verts.map((v, idx) => {
+        const de = Number(v.easting) - meanE;
+        const dn = Number(v.northing) - meanN;
+        const distToCenter = Math.hypot(de, dn) || 1;
+        const shift = Math.min(offsetM, distToCenter * 0.85);
+        const newE = Number((Number(v.easting) - (de / distToCenter) * shift).toFixed(3));
+        const newN = Number((Number(v.northing) - (dn / distToCenter) * shift).toFixed(3));
+        const ll = utmToLatLon(newE, newN, zone, hemi);
+        return {
+          code: `V-PA1-${String(idx + 1).padStart(4, '0')}`,
+          easting: newE,
+          northing: newN,
+          latitude: ll.latitude,
+          longitude: ll.longitude,
+          altitude: Number(v.altitude || 0),
+          method: 'PA1'
+        };
       });
+      lastPa1Vertices = pa1Verts;
 
-      offsetLayer.clearLayers();
-      L.polygon(offsetLatLngs, {
-        color: '#f59e0b',
-        weight: 2.5,
-        dashArray: '8,5',
-        fillOpacity: 0.08
-      }).bindPopup(`<strong>Faixa Paralela PA1 (Offset ${offsetM}m)</strong><br>Gerada para Faixa de Domínio / APP`).addTo(offsetLayer);
+      // Calcula area interna remanescente e area da faixa PA1 (Shoelace UTM)
+      let sumPa1 = 0;
+      let perimPa1 = 0;
+      for (let i = 0; i < pa1Verts.length; i++) {
+        const p1 = pa1Verts[i];
+        const p2 = pa1Verts[(i + 1) % pa1Verts.length];
+        sumPa1 += p1.easting * p2.northing - p2.easting * p1.northing;
+        perimPa1 += Math.hypot(p2.easting - p1.easting, p2.northing - p1.northing);
+      }
+      const remAreaM2 = Math.abs(sumPa1) / 2;
+      const stripAreaM2 = Math.max(0, Number(activeProp.area_m2 || 0) - remAreaM2);
+      const unitKey = document.getElementById('area-unit-select')?.value || 'ha';
+
+      // Plota no Mapa 2D
+      if (map && offsetLayer) {
+        offsetLayer.clearLayers();
+        const offsetLatLngs = pa1Verts.map((p) => [p.latitude, p.longitude]);
+        const pa1Poly = L.polygon(offsetLatLngs, {
+          color: '#f59e0b',
+          weight: 3,
+          dashArray: '8,5',
+          fillColor: '#f59e0b',
+          fillOpacity: 0.14
+        }).bindPopup(`<strong>Faixa Paralela PA1 (Offset ${offsetM} m)</strong><br>Área da Faixa/APP: ${formatAreaFromM2(stripAreaM2, unitKey)}<br>Área Remanescente: ${formatAreaFromM2(remAreaM2, unitKey)}`).addTo(offsetLayer);
+        pa1Verts.forEach((p) => {
+          L.circleMarker([p.latitude, p.longitude], {
+            radius: 4.5, color: '#ffffff', weight: 1.5, fillColor: '#f59e0b', fillOpacity: 1
+          }).bindTooltip(p.code, { direction: 'top' }).addTo(offsetLayer);
+        });
+        pa1Poly.openPopup();
+      }
+
+      // Exibe painel de resultado imediato no Civil 3D com botoes de acao
+      const box = document.getElementById('pa1-result-box');
+      if (box) {
+        box.style.display = 'block';
+        const previewLines = pa1Verts.map((p) => `${p.code}: E ${p.easting.toFixed(3)} | N ${p.northing.toFixed(3)} (${p.latitude}, ${p.longitude})`).join(' · ');
+        box.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+            <strong>✅ Paralela Virtual PA1 (${offsetM} m) gerada com ${pa1Verts.length} vértices!</strong>
+            <span class="toolbar" style="margin:0;">
+              <button id="btn-pa1-goto-map" type="button" class="btn" style="padding:0.25rem 0.6rem;font-size:0.76rem;">🗺️ Ver no Mapa</button>
+              <button id="btn-pa1-csv" type="button" class="btn btn-primary" style="padding:0.25rem 0.6rem;font-size:0.76rem;">📥 Baixar Vértices PA1 (.CSV)</button>
+            </span>
+          </div>
+          <div><strong>Área da Faixa/APP:</strong> ${escapeHtml(formatAreaFromM2(stripAreaM2, unitKey))} · <strong>Área Remanescente:</strong> ${escapeHtml(formatAreaFromM2(remAreaM2, unitKey))} · <strong>Perímetro PA1:</strong> ${perimPa1.toFixed(2)} m</div>
+          <div style="margin-top:0.35rem;font-family:monospace;font-size:0.74rem;color:var(--muted);">${escapeHtml(previewLines)}</div>
+        `;
+        document.getElementById('btn-pa1-goto-map')?.addEventListener('click', () => {
+          document.getElementById('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        document.getElementById('btn-pa1-csv')?.addEventListener('click', () => {
+          const header = 'vertice,latitude,longitude,easting_utm,northing_utm,altitude_m,metodo';
+          const rows = lastPa1Vertices.map((p) =>
+            `${sanitizeCsvCell(p.code)},${p.latitude},${p.longitude},${p.easting},${p.northing},${p.altitude},PA1`
+          );
+          downloadFile(`${activeProp.slug || 'imovel'}-paralela-pa1-${offsetM}m.csv`, [header, ...rows].join('\n'), 'text/csv;charset=utf-8');
+        });
+      }
     });
 
     function updateLgpdUi() {
