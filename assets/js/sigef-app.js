@@ -849,31 +849,37 @@
     const elCrops = document.getElementById('out-soil-crops');
     if (elCrops) elCrops.textContent = prof.crops;
 
-    // 3. Engenharia de Petroleo & Reservatorios (OOIP + Darcy + Geomecanica)
+    // 3. Engenharia de Petroleo & Reservatorios (OOIP + Darcy + Geomecanica ajustada pelo clima local)
     const netH = Math.max(0.1, parseFloat(document.getElementById('petro-h')?.value || '25'));
     const phi = Math.min(0.45, Math.max(0.01, parseFloat(document.getElementById('petro-phi')?.value || '22') / 100.0));
     const kMd = Math.max(0.01, parseFloat(document.getElementById('petro-k')?.value || '180'));
     const sw = Math.min(0.95, Math.max(0.02, parseFloat(document.getElementById('petro-sw')?.value || '25') / 100.0));
     const depth = Math.max(100, parseFloat(document.getElementById('petro-depth')?.value || '2800'));
 
+    const surfTemp = latestWeather ? latestWeather.temp : 25.0;
+    const surfPressMpa = latestWeather ? (latestWeather.pressure / 10000.0) : 0.1013;
+    const resTempC = surfTemp + 0.025 * depth; // gradiente geotermico ~25 C/km
+    // Viscosidade efetiva (cP) reduzida em reservatorios mais quentes
+    const muOil = Math.max(0.45, 1.8 - (resTempC - 60.0) * 0.01);
+
     const acres = areaM2 / 4046.8564224;
     const hFt = netH * 3.28084;
     const bo = 1.25;
     const ooipStb = (7758.0 * acres * hFt * phi * (1.0 - sw)) / bo;
     const ooipM3 = ooipStb * 0.1589873;
-    const piDarcy = (0.00708 * kMd * hFt) / (1.5 * bo * 7.5);
-    const ppMpa = depth * 0.0102;
-    const svMpa = depth * 0.0230;
+    const piDarcy = (0.00708 * kMd * hFt) / (muOil * bo * 7.5);
+    const ppMpa = surfPressMpa + depth * 0.0102;
+    const svMpa = surfPressMpa + depth * 0.0230;
     const fracMpa = (svMpa - ppMpa) / 3.0 + ppMpa;
 
     const elOoip = document.getElementById('out-petro-ooip');
     if (elOoip) elOoip.textContent = `${(ooipStb / 1e6).toFixed(2)} MMbbl (${(ooipM3 / 1e3).toFixed(1)} mil m³)`;
     const elPi = document.getElementById('out-petro-pi');
-    if (elPi) elPi.textContent = `${piDarcy.toFixed(2)} STB/d/psi`;
+    if (elPi) elPi.textContent = `${piDarcy.toFixed(2)} STB/d/psi (T_res ${resTempC.toFixed(0)}°C)`;
     const elPp = document.getElementById('out-petro-pp');
-    if (elPp) elPp.textContent = `${ppMpa.toFixed(1)} MPa (${(ppMpa * 145.038).toFixed(0)} psi)`;
+    if (elPp) elPp.textContent = `${ppMpa.toFixed(2)} MPa (${(ppMpa * 145.038).toFixed(0)} psi)`;
     const elFrac = document.getElementById('out-petro-frac');
-    if (elFrac) elFrac.textContent = `${fracMpa.toFixed(1)} MPa (${(fracMpa * 145.038).toFixed(0)} psi)`;
+    if (elFrac) elFrac.textContent = `${fracMpa.toFixed(2)} MPa (${(fracMpa * 145.038).toFixed(0)} psi)`;
   }
 
   const AREA_UNITS = {
@@ -939,6 +945,7 @@
         const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
         if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) {
           renderWeatherPanel(cached.data, meanLat, meanLon, cached.source, cached.place || areaLabel);
+          applyWeatherToCalculations();
           return;
         }
       } catch (_e) { /* ignore cache parse error */ }
@@ -976,6 +983,7 @@
         sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: normalized, source, place: placeDisplay }));
       } catch (_e) { /* ignore storage quota */ }
       renderWeatherPanel(normalized, meanLat, meanLon, source, placeDisplay);
+      applyWeatherToCalculations();
     } catch (err) {
       if (summaryEl) summaryEl.textContent = `Clima offline ou indisponível (${err.message}). Usando parâmetros manuais.`;
     }
@@ -1054,19 +1062,32 @@
 
   function applyWeatherToCalculations() {
     if (!latestWeather || !activeProp) return;
-    // Atualiza chuva na Inundacao (SCS-CN) e intensidade na Hidrologia
+    // 1. Inundacao (SCS-CN com ajuste de umidade antecedente AMC I/II/III)
     const floodRainEl = document.getElementById('flood-rain');
-    if (floodRainEl) floodRainEl.value = Math.max(10, Math.round(latestWeather.precip > 0 ? latestWeather.precip * 2.5 : 40));
+    if (floodRainEl) floodRainEl.value = Math.max(20, Math.round(latestWeather.precip > 0 ? latestWeather.precip * 3.0 : 45));
+    const floodCnEl = document.getElementById('flood-cn');
+    if (floodCnEl) {
+      const amcCn = latestWeather.precip >= 20 || latestWeather.hum >= 82 ? 86 : (latestWeather.hum <= 45 ? 68 : 78);
+      floodCnEl.value = amcCn;
+    }
 
+    // 2. Hidrologia (Metodo Racional)
     const hydroRainEl = document.getElementById('eng-rain');
-    if (hydroRainEl) hydroRainEl.value = Math.max(25, Math.round(60 + latestWeather.precip * 2.0));
+    if (hydroRainEl) hydroRainEl.value = Math.max(35, Math.round(60 + latestWeather.precip * 2.2));
 
-    // Estima umidade do solo influenciada por UR e chuva real para Fundacoes e Plantio
+    // 3. Solo: Plantio & Fundacoes (umidade superficial influenciada por UR e chuva real)
     const soilMoistEl = document.getElementById('soil-moist');
     if (soilMoistEl) {
-      const estMoist = Math.min(85, Math.max(8, Math.round((latestWeather.hum * 0.35) + (latestWeather.precip * 0.6))));
+      const estMoist = Math.min(85, Math.max(8, Math.round((latestWeather.hum * 0.35) + (latestWeather.precip * 0.65))));
       soilMoistEl.value = estMoist;
     }
+
+    // 4. Terraplenagem / Corte e Aterro (empolamento maior em solo umido)
+    const swellEl = document.getElementById('eng-swell');
+    if (swellEl) {
+      swellEl.value = (latestWeather.precip >= 15 || latestWeather.hum >= 80) ? '1.30' : '1.25';
+    }
+
     updateMultiEngineering(activeProp);
   }
 
