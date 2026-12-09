@@ -215,6 +215,10 @@ layout: null
             </span>
           </h3>
           <p id="weather-summary" style="font-size:0.82rem;color:var(--muted);margin-top:-0.3rem;">Carregando dados meteorológicos do centróide da poligonal...</p>
+          <div class="lgpd-badge-bar">
+            <span id="lgpd-status-text">🔒 LGPD (Lei 13.709/2018): Localização GPS não coletada.</span>
+            <button id="btn-lgpd-revoke" class="btn" style="display:none;padding:0.2rem 0.5rem;font-size:0.74rem;">Revogar Consentimento</button>
+          </div>
           <div class="metrics-row">
             <div class="metric-box"><span>Temperatura / Umidade</span><strong id="w-temp">-</strong></div>
             <div class="metric-box"><span>Chuva 24h / Probabilidade</span><strong id="w-precip">-</strong></div>
@@ -476,8 +480,31 @@ layout: null
   </main>
 
   <footer>
-    SIGEF Studio BR · Desenvolvido em Ruby (Jekyll) + PostgreSQL (<code>geo_agrimensura_br</code>) · Implantado no AWS Amplify Free Tier
+    SIGEF Studio BR · Desenvolvido em Ruby (Jekyll) + PostgreSQL (<code>geo_agrimensura_br</code>) · Implantado no AWS Amplify Free Tier · Conformidade LGPD (Lei nº 13.709/2018)
   </footer>
+
+  <!-- Modal Interativo de Consentimento LGPD (GPS) -->
+  <div id="lgpd-modal" class="lgpd-backdrop" role="dialog" aria-modal="true" aria-labelledby="lgpd-modal-title">
+    <div class="lgpd-modal">
+      <h3 id="lgpd-modal-title" data-i18n="lgpd_title">🔒 Aviso de Privacidade e Consentimento (LGPD — Lei nº 13.709/2018)</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin:0 0 0.5rem;" data-i18n="lgpd_intro">
+        Antes de acessar o GPS do seu dispositivo, informamos de forma transparente como sua localização será utilizada:
+      </p>
+      <ul class="lgpd-list">
+        <li data-i18n="lgpd_p1"><strong>Finalidade específica (Art. 6º, I):</strong> centralizar o mapa no seu local de trabalho, identificar o município e obter o clima local para os cálculos de engenharia e agronomia.</li>
+        <li data-i18n="lgpd_p2"><strong>Processamento Local-First (Minimização):</strong> sua posição GPS <strong>não é salva em banco de dados</strong> nem compartilhada com terceiros para rastreamento ou publicidade.</li>
+        <li data-i18n="lgpd_p3"><strong>Controle e Revogação (Art. 8º, §5º):</strong> o uso é totalmente opcional e você pode revogar o consentimento a qualquer momento com 1 clique.</li>
+      </ul>
+      <label class="map-toggle" style="margin-bottom:0.9rem;font-size:0.8rem;">
+        <input id="lgpd-remember-session" type="checkbox" checked />
+        <span data-i18n="lgpd_remember">Manter consentimento apenas durante esta sessão do navegador</span>
+      </label>
+      <div class="toolbar" style="justify-content:flex-end;margin:0;">
+        <button id="btn-lgpd-deny" class="btn" data-i18n="lgpd_deny">Recusar (Usar sem GPS)</button>
+        <button id="btn-lgpd-accept" class="btn btn-primary" data-i18n="lgpd_accept">✅ Autorizar Localização (LGPD)</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     window.SIGEF_PROPERTIES = {{ site.data.properties | jsonify }};

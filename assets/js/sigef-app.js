@@ -310,7 +310,15 @@
       out_soil_bear: 'Tensão Admissível (σ_adm)', out_soil_found: 'Fundação & Liquefação', out_soil_lime: 'Calagem & Água Disponível (CAD)', out_soil_crops: 'Aptidão de Plantio',
       lbl_petro_h: 'Espessura Net Pay h (m)', lbl_petro_phi: 'Porosidade Efetiva φ (%)', lbl_petro_k: 'Permeabilidade k (mD)', lbl_petro_sw: 'Saturação de Água Sw (%)', lbl_petro_depth: 'Profundidade Reservatório (m)',
       out_petro_ooip: 'Volume Original — OOIP (SPE)', out_petro_pi: 'Índice Produtividade Darcy (J)', out_petro_pp: 'Pressão de Poros (P_p)', out_petro_frac: 'Gradiente Fratura (Hubbert-Willis)',
-      sec_weather: '🌦️ Clima em Tempo Real (Impacto em Hidrologia, Inundação, Obra, VANT e Agronomia)'
+      sec_weather: '🌦️ Clima em Tempo Real (Impacto em Hidrologia, Inundação, Obra, VANT e Agronomia)',
+      lgpd_title: '🔒 Aviso de Privacidade e Consentimento (LGPD — Lei nº 13.709/2018)',
+      lgpd_intro: 'Antes de acessar o GPS do seu dispositivo, informamos de forma transparente como sua localização será utilizada:',
+      lgpd_p1: 'Finalidade específica (Art. 6º, I): centralizar o mapa no seu local de trabalho, identificar o município e obter o clima local para os cálculos de engenharia e agronomia.',
+      lgpd_p2: 'Processamento Local-First (Minimização): sua posição GPS não é salva em banco de dados nem usada para rastreamento.',
+      lgpd_p3: 'Controle e Revogação (Art. 8º, §5º): o uso é opcional e você pode revogar o consentimento a qualquer momento.',
+      lgpd_remember: 'Manter consentimento apenas durante esta sessão do navegador',
+      lgpd_deny: 'Recusar (Usar sem GPS)',
+      lgpd_accept: '✅ Autorizar Localização (LGPD)'
     },
     en: {
       brand_sub: 'Cartographic & Surveying Engineering · SIRGAS 2000 · INCRA/SIGEF',
@@ -374,7 +382,15 @@
       out_soil_bear: 'Allowable Bearing (σ_adm)', out_soil_found: 'Foundation & Liquefaction', out_soil_lime: 'Liming & Water Holding (AWC)', out_soil_crops: 'Recommended Crops',
       lbl_petro_h: 'Net Pay Thickness h (m)', lbl_petro_phi: 'Effective Porosity φ (%)', lbl_petro_k: 'Permeability k (mD)', lbl_petro_sw: 'Water Saturation Sw (%)', lbl_petro_depth: 'Reservoir Depth (m)',
       out_petro_ooip: 'Original Oil In Place — OOIP', out_petro_pi: 'Darcy Productivity Index (J)', out_petro_pp: 'Pore Pressure (P_p)', out_petro_frac: 'Fracture Gradient (Hubbert-Willis)',
-      sec_weather: '🌦️ Real-Time Weather (Hydrology, Flood, Construction, Drone & Agronomy Impact)'
+      sec_weather: '🌦️ Real-Time Weather (Hydrology, Flood, Construction, Drone & Agronomy Impact)',
+      lgpd_title: '🔒 Privacy Notice & Location Consent (LGPD — Law 13.709/2018)',
+      lgpd_intro: 'Before accessing your device GPS, here is transparently how your location will be used:',
+      lgpd_p1: 'Specific Purpose: center the map on your job site, identify the municipality, and fetch local weather for engineering calculations.',
+      lgpd_p2: 'Local-First Processing: your GPS coordinates are never saved to any database or used for tracking.',
+      lgpd_p3: 'Control & Revocation: GPS access is completely optional and can be revoked anytime in 1 click.',
+      lgpd_remember: 'Remember consent only for this browser session',
+      lgpd_deny: 'Decline (Continue without GPS)',
+      lgpd_accept: '✅ Authorize Location (LGPD)'
     },
     es: {
       brand_sub: 'Ingeniería Cartográfica y Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
@@ -438,7 +454,15 @@
       out_soil_bear: 'Tensión Admisible (σ_adm)', out_soil_found: 'Cimentación y Licuefacción', out_soil_lime: 'Encalado y Agua Disponible', out_soil_crops: 'Aptitud de Cultivo',
       lbl_petro_h: 'Espesor Net Pay h (m)', lbl_petro_phi: 'Porosidad Efectiva φ (%)', lbl_petro_k: 'Permeabilidad k (mD)', lbl_petro_sw: 'Saturación de Agua Sw (%)', lbl_petro_depth: 'Profundidad Yacimiento (m)',
       out_petro_ooip: 'Petróleo Original — OOIP', out_petro_pi: 'Índice Productividad Darcy (J)', out_petro_pp: 'Presión de Poros (P_p)', out_petro_frac: 'Gradiente Fractura (Hubbert-Willis)',
-      sec_weather: '🌦️ Clima en Tiempo Real (Impacto en Hidrología, Inundación, Obra, Dron y Agronomía)'
+      sec_weather: '🌦️ Clima en Tiempo Real (Impacto en Hidrología, Inundación, Obra, Dron y Agronomía)',
+      lgpd_title: '🔒 Aviso de Privacidad y Consentimiento (LGPD — Ley 13.709/2018)',
+      lgpd_intro: 'Antes de acceder al GPS de su dispositivo, informamos cómo se utilizará su ubicación:',
+      lgpd_p1: 'Finalidad específica: centrar el mapa en su lugar de trabajo, identificar el municipio y consultar el clima local para los cálculos.',
+      lgpd_p2: 'Procesamiento Local-First: su posición GPS no se guarda en ninguna base de datos ni se usa para rastreo.',
+      lgpd_p3: 'Control y Revocación: el uso es opcional y puede revocar su consentimiento en cualquier momento.',
+      lgpd_remember: 'Mantener consentimiento solo durante esta sesión',
+      lgpd_deny: 'Rechazar (Usar sin GPS)',
+      lgpd_accept: '✅ Autorizar Ubicación (LGPD)'
     }
   };
 
@@ -1502,7 +1526,19 @@
       }).bindPopup(`<strong>Faixa Paralela PA1 (Offset ${offsetM}m)</strong><br>Gerada para Faixa de Domínio / APP`).addTo(offsetLayer);
     });
 
-    document.getElementById('btn-gps-location')?.addEventListener('click', () => {
+    function updateLgpdUi() {
+      const granted = sessionStorage.getItem('sigef_lgpd_gps') === 'granted';
+      const statusEl = document.getElementById('lgpd-status-text');
+      const revokeBtn = document.getElementById('btn-lgpd-revoke');
+      if (statusEl) {
+        statusEl.textContent = granted
+          ? '🔓 LGPD (Lei 13.709/2018): GPS autorizado nesta sessão (processamento local, sem gravação em banco).'
+          : '🔒 LGPD (Lei 13.709/2018): Localização GPS não coletada.';
+      }
+      if (revokeBtn) revokeBtn.style.display = granted ? 'inline-block' : 'none';
+    }
+
+    function requestGpsWithLocation() {
       if (!navigator.geolocation) {
         alert('Geolocalização GPS não suportada neste navegador.');
         return;
@@ -1517,6 +1553,37 @@
         (err) => alert(`Não foi possível obter a localização GPS (${err.message}).`),
         { enableHighAccuracy: true, timeout: 10000 }
       );
+    }
+
+    updateLgpdUi();
+
+    const lgpdModal = document.getElementById('lgpd-modal');
+    document.getElementById('btn-gps-location')?.addEventListener('click', () => {
+      if (sessionStorage.getItem('sigef_lgpd_gps') === 'granted') {
+        requestGpsWithLocation();
+      } else if (lgpdModal) {
+        lgpdModal.classList.add('open');
+      }
+    });
+
+    document.getElementById('btn-lgpd-deny')?.addEventListener('click', () => {
+      sessionStorage.removeItem('sigef_lgpd_gps');
+      if (lgpdModal) lgpdModal.classList.remove('open');
+      updateLgpdUi();
+    });
+
+    document.getElementById('btn-lgpd-accept')?.addEventListener('click', () => {
+      const remember = document.getElementById('lgpd-remember-session')?.checked;
+      if (remember) sessionStorage.setItem('sigef_lgpd_gps', 'granted');
+      if (lgpdModal) lgpdModal.classList.remove('open');
+      updateLgpdUi();
+      requestGpsWithLocation();
+    });
+
+    document.getElementById('btn-lgpd-revoke')?.addEventListener('click', () => {
+      sessionStorage.removeItem('sigef_lgpd_gps');
+      updateLgpdUi();
+      if (activeProp) fetchLiveWeather(activeProp, false);
     });
 
     document.getElementById('btn-fetch-weather')?.addEventListener('click', () => {
