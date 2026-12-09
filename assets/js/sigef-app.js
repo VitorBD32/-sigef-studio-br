@@ -309,7 +309,8 @@
       lbl_soil_type: 'Textura / Característica do Solo', lbl_soil_moist: 'Umidade do Solo (%)', lbl_soil_ph: 'pH do Solo (H₂O)', lbl_soil_v1: 'Saturação por Bases V₁ (%)', lbl_soil_spt: 'Sondagem N_SPT (golpes)',
       out_soil_bear: 'Tensão Admissível (σ_adm)', out_soil_found: 'Fundação & Liquefação', out_soil_lime: 'Calagem & Água Disponível (CAD)', out_soil_crops: 'Aptidão de Plantio',
       lbl_petro_h: 'Espessura Net Pay h (m)', lbl_petro_phi: 'Porosidade Efetiva φ (%)', lbl_petro_k: 'Permeabilidade k (mD)', lbl_petro_sw: 'Saturação de Água Sw (%)', lbl_petro_depth: 'Profundidade Reservatório (m)',
-      out_petro_ooip: 'Volume Original — OOIP (SPE)', out_petro_pi: 'Índice Produtividade Darcy (J)', out_petro_pp: 'Pressão de Poros (P_p)', out_petro_frac: 'Gradiente Fratura (Hubbert-Willis)'
+      out_petro_ooip: 'Volume Original — OOIP (SPE)', out_petro_pi: 'Índice Produtividade Darcy (J)', out_petro_pp: 'Pressão de Poros (P_p)', out_petro_frac: 'Gradiente Fratura (Hubbert-Willis)',
+      sec_weather: '🌦️ Clima em Tempo Real (Impacto em Hidrologia, Inundação, Obra, VANT e Agronomia)'
     },
     en: {
       brand_sub: 'Cartographic & Surveying Engineering · SIRGAS 2000 · INCRA/SIGEF',
@@ -372,7 +373,8 @@
       lbl_soil_type: 'Soil Texture / Type', lbl_soil_moist: 'Soil Moisture (%)', lbl_soil_ph: 'Soil pH (H₂O)', lbl_soil_v1: 'Base Saturation V₁ (%)', lbl_soil_spt: 'SPT Blow Count (N_SPT)',
       out_soil_bear: 'Allowable Bearing (σ_adm)', out_soil_found: 'Foundation & Liquefaction', out_soil_lime: 'Liming & Water Holding (AWC)', out_soil_crops: 'Recommended Crops',
       lbl_petro_h: 'Net Pay Thickness h (m)', lbl_petro_phi: 'Effective Porosity φ (%)', lbl_petro_k: 'Permeability k (mD)', lbl_petro_sw: 'Water Saturation Sw (%)', lbl_petro_depth: 'Reservoir Depth (m)',
-      out_petro_ooip: 'Original Oil In Place — OOIP', out_petro_pi: 'Darcy Productivity Index (J)', out_petro_pp: 'Pore Pressure (P_p)', out_petro_frac: 'Fracture Gradient (Hubbert-Willis)'
+      out_petro_ooip: 'Original Oil In Place — OOIP', out_petro_pi: 'Darcy Productivity Index (J)', out_petro_pp: 'Pore Pressure (P_p)', out_petro_frac: 'Fracture Gradient (Hubbert-Willis)',
+      sec_weather: '🌦️ Real-Time Weather (Hydrology, Flood, Construction, Drone & Agronomy Impact)'
     },
     es: {
       brand_sub: 'Ingeniería Cartográfica y Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
@@ -435,7 +437,8 @@
       lbl_soil_type: 'Textura / Tipo de Suelo', lbl_soil_moist: 'Humedad del Suelo (%)', lbl_soil_ph: 'pH del Suelo (H₂O)', lbl_soil_v1: 'Saturación de Bases V₁ (%)', lbl_soil_spt: 'Sondeo N_SPT (golpes)',
       out_soil_bear: 'Tensión Admisible (σ_adm)', out_soil_found: 'Cimentación y Licuefacción', out_soil_lime: 'Encalado y Agua Disponible', out_soil_crops: 'Aptitud de Cultivo',
       lbl_petro_h: 'Espesor Net Pay h (m)', lbl_petro_phi: 'Porosidad Efectiva φ (%)', lbl_petro_k: 'Permeabilidad k (mD)', lbl_petro_sw: 'Saturación de Agua Sw (%)', lbl_petro_depth: 'Profundidad Yacimiento (m)',
-      out_petro_ooip: 'Petróleo Original — OOIP', out_petro_pi: 'Índice Productividad Darcy (J)', out_petro_pp: 'Presión de Poros (P_p)', out_petro_frac: 'Gradiente Fractura (Hubbert-Willis)'
+      out_petro_ooip: 'Petróleo Original — OOIP', out_petro_pi: 'Índice Productividad Darcy (J)', out_petro_pp: 'Presión de Poros (P_p)', out_petro_frac: 'Gradiente Fractura (Hubbert-Willis)',
+      sec_weather: '🌦️ Clima en Tiempo Real (Impacto en Hidrología, Inundación, Obra, Dron y Agronomía)'
     }
   };
 
@@ -866,6 +869,107 @@
     return `${val.toLocaleString('pt-BR', { minimumFractionDigits: unit.decimals, maximumFractionDigits: unit.decimals })} ${unit.suffix}`;
   }
 
+  const WEATHER_API_KEY = 'FWFAGU7UREFA8QHTB4288D86J';
+  let latestWeather = null;
+
+  async function fetchLiveWeather(prop, forceRefresh = false) {
+    if (!prop || !prop.vertices || prop.vertices.length === 0) return;
+    const verts = prop.vertices;
+    const meanLat = verts.reduce((a, v) => a + Number(v.latitude), 0) / verts.length;
+    const meanLon = verts.reduce((a, v) => a + Number(v.longitude), 0) / verts.length;
+    const cacheKey = `sigef_wx_${meanLat.toFixed(2)}_${meanLon.toFixed(2)}`;
+    const summaryEl = document.getElementById('weather-summary');
+
+    if (!forceRefresh) {
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+        if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) {
+          renderWeatherPanel(cached.data, meanLat, meanLon);
+          return;
+        }
+      } catch (_e) { /* ignore cache parse error */ }
+    }
+
+    if (summaryEl) summaryEl.textContent = `Consultando clima em tempo real (${meanLat.toFixed(4)}, ${meanLon.toFixed(4)})...`;
+    const url = `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${meanLat.toFixed(4)},${meanLon.toFixed(4)}/today?unitGroup=metric&include=current,days&key=${WEATHER_API_KEY}&contentType=json`;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data }));
+      } catch (_e) { /* ignore storage quota */ }
+      renderWeatherPanel(data, meanLat, meanLon);
+    } catch (err) {
+      if (summaryEl) summaryEl.textContent = `Clima offline ou indisponível (${err.message}). Usando parâmetros manuais.`;
+    }
+  }
+
+  function renderWeatherPanel(data, lat, lon) {
+    const day = (data && data.days && data.days[0]) || {};
+    const cur = (data && data.currentConditions) || day;
+    const temp = Number(cur.temp ?? day.temp ?? 25);
+    const tMax = Number(day.tempmax ?? temp + 4);
+    const tMin = Number(day.tempmin ?? temp - 4);
+    const hum = Number(cur.humidity ?? day.humidity ?? 65);
+    const precip = Number(day.precip ?? cur.precip ?? 0);
+    const precipProb = Number(day.precipprob ?? cur.precipprob ?? 0);
+    const wind = Number(cur.windspeed ?? day.windspeed ?? 10);
+    const pressure = Number(cur.pressure ?? day.pressure ?? 1013);
+    const cond = cur.conditions || day.conditions || 'Sem dados';
+
+    // Evapotranspiracao de Referencia (Hargreaves-Samani simplificada, mm/dia)
+    const td = Math.max(1, tMax - tMin);
+    const raApprox = 15.0; // radiacao extraterrestre media Brasil (~15 mm/dia eq.)
+    const et0 = 0.0023 * (temp + 17.8) * Math.sqrt(td) * raApprox;
+
+    latestWeather = { temp, tMax, tMin, hum, precip, precipProb, wind, pressure, et0, cond };
+
+    const summaryEl = document.getElementById('weather-summary');
+    if (summaryEl) {
+      summaryEl.textContent = `Centróide (${lat.toFixed(4)}, ${lon.toFixed(4)}) · ${cond} · Tmáx ${tMax.toFixed(1)}°C / Tmín ${tMin.toFixed(1)}°C · Balanço Hídrico Hoje: ${(precip - et0).toFixed(1)} mm`;
+    }
+    const elTemp = document.getElementById('w-temp');
+    if (elTemp) elTemp.textContent = `${temp.toFixed(1)}°C · UR ${hum.toFixed(0)}%`;
+    const elPrecip = document.getElementById('w-precip');
+    if (elPrecip) elPrecip.textContent = `${precip.toFixed(1)} mm (${precipProb.toFixed(0)}%)`;
+    const elWind = document.getElementById('w-wind');
+    if (elWind) elWind.textContent = `${wind.toFixed(1)} km/h · ${pressure.toFixed(0)} hPa`;
+    const elEt0 = document.getElementById('w-et0');
+    if (elEt0) elEt0.textContent = `${et0.toFixed(2)} mm/dia`;
+
+    const elStatus = document.getElementById('w-field-status');
+    if (elStatus) {
+      let badge = '<span class="status-badge status-ok">APTO: OBRA, GNSS &amp; VANT</span>';
+      if (precip >= 15 || precipProb >= 80) {
+        badge = '<span class="status-badge status-err">CHUVA: PROTEGER CONCRETO/ATERRO</span>';
+      } else if (wind >= 35) {
+        badge = '<span class="status-badge status-err">VENTO FORTE: EVITAR DRONE/VANT</span>';
+      } else if (tMax >= 32) {
+        badge = '<span class="status-badge status-err">CALOR &gt;32°C: CURA ÚMIDA NBR 14931</span>';
+      }
+      elStatus.innerHTML = badge;
+    }
+  }
+
+  function applyWeatherToCalculations() {
+    if (!latestWeather || !activeProp) return;
+    // Atualiza chuva na Inundacao (SCS-CN) e intensidade na Hidrologia
+    const floodRainEl = document.getElementById('flood-rain');
+    if (floodRainEl) floodRainEl.value = Math.max(10, Math.round(latestWeather.precip > 0 ? latestWeather.precip * 2.5 : 40));
+
+    const hydroRainEl = document.getElementById('eng-rain');
+    if (hydroRainEl) hydroRainEl.value = Math.max(25, Math.round(60 + latestWeather.precip * 2.0));
+
+    // Estima umidade do solo influenciada por UR e chuva real para Fundacoes e Plantio
+    const soilMoistEl = document.getElementById('soil-moist');
+    if (soilMoistEl) {
+      const estMoist = Math.min(85, Math.max(8, Math.round((latestWeather.hum * 0.35) + (latestWeather.precip * 0.6))));
+      soilMoistEl.value = estMoist;
+    }
+    updateMultiEngineering(activeProp);
+  }
+
   function renderProperty(prop, options = {}) {
     if (!prop) return;
     activeProp = prop;
@@ -942,6 +1046,7 @@
 
     document.getElementById('memorial-output').textContent = prop.memorial_text;
     updateAdvancedAudit(prop);
+    fetchLiveWeather(prop, false);
 
     // Preencher editor CSV com os vértices atuais
     const csvLines = prop.vertices.map((v) =>
@@ -1319,6 +1424,13 @@
         dashArray: '8,5',
         fillOpacity: 0.08
       }).bindPopup(`<strong>Faixa Paralela PA1 (Offset ${offsetM}m)</strong><br>Gerada para Faixa de Domínio / APP`).addTo(offsetLayer);
+    });
+
+    document.getElementById('btn-fetch-weather')?.addEventListener('click', () => {
+      if (activeProp) fetchLiveWeather(activeProp, true);
+    });
+    document.getElementById('btn-apply-weather')?.addEventListener('click', () => {
+      applyWeatherToCalculations();
     });
 
     if ('serviceWorker' in navigator) {

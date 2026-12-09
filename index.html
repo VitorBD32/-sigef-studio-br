@@ -6,7 +6,7 @@ layout: null
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://geoportal.incra.gov.br https://geoserver.funai.gov.br; connect-src 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://geoportal.incra.gov.br https://geoserver.funai.gov.br; connect-src 'self' https://weather.visualcrossing.com;" />
   <link rel="manifest" href="{{ '/manifest.json' | relative_url }}" />
   <title>{{ site.title }} — Georreferenciamento INCRA/SIGEF &amp; SIRGAS 2000</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -202,6 +202,24 @@ layout: null
             <div class="metric-box"><span data-i18n="adv_topo">Topologia &amp; Sentido INCRA</span><strong id="adv-topology">-</strong></div>
             <div class="metric-box"><span data-i18n="adv_rl">Reserva Legal Mínima</span><strong id="adv-rl">-</strong></div>
             <div class="metric-box"><span data-i18n="adv_mf">Enquadramento (Módulos Fiscais)</span><strong id="adv-mf">-</strong></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>
+            <span data-i18n="sec_weather">🌦️ Clima em Tempo Real (Impacto em Hidrologia, Inundação, Obra, VANT e Agronomia)</span>
+            <span class="toolbar" style="margin:0;">
+              <button id="btn-fetch-weather" class="btn">🔄 Atualizar Clima</button>
+              <button id="btn-apply-weather" class="btn btn-primary">⚡ Aplicar Clima nos Cálculos</button>
+            </span>
+          </h3>
+          <p id="weather-summary" style="font-size:0.82rem;color:var(--muted);margin-top:-0.3rem;">Carregando dados meteorológicos do centróide da poligonal...</p>
+          <div class="metrics-row">
+            <div class="metric-box"><span>Temperatura / Umidade</span><strong id="w-temp">-</strong></div>
+            <div class="metric-box"><span>Chuva 24h / Probabilidade</span><strong id="w-precip">-</strong></div>
+            <div class="metric-box"><span>Vento (VANT/Drone) &amp; Pressão</span><strong id="w-wind">-</strong></div>
+            <div class="metric-box"><span>ET₀ Agronômica (Hargreaves)</span><strong id="w-et0">-</strong></div>
+            <div class="metric-box"><span>Janela de Obra / Campo</span><div id="w-field-status">-</div></div>
           </div>
         </section>
 
