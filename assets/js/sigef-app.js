@@ -245,7 +245,8 @@
       lbl_pop: 'População Atendida (hab)', lbl_slope: 'Declividade da Rede (m/m)',
       out_san_q: 'Vazão de Projeto (Esgoto)', out_san_dn: 'Diâmetro Comercial (Manning)',
       out_geo_slope: 'Declividade Máxima (Vértices)', out_geo_risk: 'Risco Geotécnico (NBR 11682)',
-      map_drag_lbl: 'Arrastar vértices no mapa (atualiza Lat/Lon e todos os cálculos)'
+      map_drag_lbl: 'Arrastar vértices no mapa (atualiza Lat/Lon e todos os cálculos)',
+      btn_draw: '✏️ Desenhar Nova Área', btn_undo: '↩ Desfazer Ponto', btn_finish: '✓ Concluir Área'
     },
     en: {
       brand_sub: 'Cartographic & Surveying Engineering · SIRGAS 2000 · INCRA/SIGEF',
@@ -294,7 +295,8 @@
       lbl_pop: 'Population Served', lbl_slope: 'Sewer Slope (m/m)',
       out_san_q: 'Design Flow (Sewage)', out_san_dn: 'Commercial Pipe (Manning)',
       out_geo_slope: 'Max Slope (Vertices)', out_geo_risk: 'Geotechnical Risk (NBR 11682)',
-      map_drag_lbl: 'Drag vertices on map (updates Lat/Lon and all calculations)'
+      map_drag_lbl: 'Drag vertices on map (updates Lat/Lon and all calculations)',
+      btn_draw: '✏️ Draw New Area', btn_undo: '↩ Undo Point', btn_finish: '✓ Finish Area'
     },
     es: {
       brand_sub: 'Ingeniería Cartográfica y Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
@@ -343,7 +345,8 @@
       lbl_pop: 'Población Servida', lbl_slope: 'Pendiente Colector (m/m)',
       out_san_q: 'Caudal de Diseño', out_san_dn: 'Diámetro Comercial (Manning)',
       out_geo_slope: 'Pendiente Máxima (Vértices)', out_geo_risk: 'Riesgo Geotécnico (NBR 11682)',
-      map_drag_lbl: 'Arrastrar vértices en el mapa (actualiza Lat/Lon y cálculos)'
+      map_drag_lbl: 'Arrastrar vértices en el mapa (actualiza Lat/Lon y cálculos)',
+      btn_draw: '✏️ Dibujar Nueva Área', btn_undo: '↩ Deshacer Punto', btn_finish: '✓ Finalizar Área'
     }
   };
 
@@ -370,6 +373,9 @@
   let map = null;
   let polygonLayer = null;
   let markersLayer = null;
+  let isDrawing = false;
+  let drawnPoints = [];
+  let drawPreviewLayer = null;
 
   function initMap() {
     if (!window.L) return;
@@ -384,6 +390,72 @@
     L.control.layers({ 'Satélite (Esri)': sat, 'Mapa (OSM)': osm }).addTo(map);
     polygonLayer = L.layerGroup().addTo(map);
     markersLayer = L.layerGroup().addTo(map);
+    drawPreviewLayer = L.layerGroup().addTo(map);
+
+    map.on('mousemove', (e) => {
+      const hud = document.getElementById('map-cursor-coords');
+      if (!hud) return;
+      const lat = e.latlng.lat;
+      const lon = e.latlng.lng;
+      const utm = latLonToUtm(lat, lon);
+      const hemi = lat < 0 ? 'S' : 'N';
+      hud.textContent = `Lat: ${lat.toFixed(7)}° | Lon: ${lon.toFixed(7)}° | UTM ${utm.zone}${hemi}: E ${utm.easting.toFixed(3)} | N ${utm.northing.toFixed(3)}`;
+    });
+
+    map.on('click', (e) => {
+      if (!isDrawing) return;
+      const lat = Number(e.latlng.lat.toFixed(7));
+      const lon = Number(e.latlng.lng.toFixed(7));
+      const idx = drawnPoints.length + 1;
+      drawnPoints.push({
+        seq_order: idx,
+        code: `P-${String(idx).padStart(4, '0')}`,
+        latitude: lat,
+        longitude: lon,
+        altitude: 500.0,
+        sigma_x: 0.05,
+        sigma_y: 0.05,
+        limit_type: 'LA1',
+        confrontante: 'Levantamento Manual no Mapa'
+      });
+      renderDrawPreview();
+    });
+  }
+
+  function renderDrawPreview() {
+    if (!drawPreviewLayer) return;
+    drawPreviewLayer.clearLayers();
+    if (drawnPoints.length === 0) return;
+
+    const latlngs = drawnPoints.map((p) => [p.latitude, p.longitude]);
+    if (latlngs.length >= 3) {
+      L.polygon(latlngs, { color: '#38bdf8', weight: 3, dashArray: '6,4', fillOpacity: 0.2 }).addTo(drawPreviewLayer);
+    } else if (latlngs.length === 2) {
+      L.polyline(latlngs, { color: '#38bdf8', weight: 3, dashArray: '6,4' }).addTo(drawPreviewLayer);
+    }
+    drawnPoints.forEach((p) => {
+      L.circleMarker([p.latitude, p.longitude], {
+        radius: 6, color: '#ffffff', weight: 2, fillColor: '#38bdf8', fillOpacity: 1
+      }).bindTooltip(p.code, { permanent: true, direction: 'top' }).addTo(drawPreviewLayer);
+    });
+  }
+
+  function setDrawingMode(active) {
+    isDrawing = active;
+    const mapEl = document.getElementById('map');
+    const btnDraw = document.getElementById('btn-draw-mode');
+    const btnUndo = document.getElementById('btn-undo-point');
+    const btnFinish = document.getElementById('btn-finish-draw');
+    if (mapEl) mapEl.classList.toggle('drawing-mode', active);
+    if (btnUndo) btnUndo.style.display = active ? 'inline-block' : 'none';
+    if (btnFinish) btnFinish.style.display = active ? 'inline-block' : 'none';
+    if (btnDraw) btnDraw.classList.toggle('btn-primary', active);
+    if (active) {
+      drawnPoints = [];
+      polygonLayer?.clearLayers();
+      markersLayer?.clearLayers();
+      drawPreviewLayer?.clearLayers();
+    }
   }
 
   function segmentsIntersect(a, b, c, d) {
@@ -791,6 +863,49 @@
 
     document.getElementById('toggle-drag-map')?.addEventListener('change', () => {
       if (activeProp) renderProperty(activeProp, { skipFitBounds: true });
+    });
+
+    document.getElementById('btn-draw-mode')?.addEventListener('click', () => {
+      setDrawingMode(!isDrawing);
+      if (!isDrawing && activeProp) {
+        drawPreviewLayer?.clearLayers();
+        renderProperty(activeProp, { skipFitBounds: true });
+      }
+    });
+
+    document.getElementById('btn-undo-point')?.addEventListener('click', () => {
+      if (!isDrawing || drawnPoints.length === 0) return;
+      drawnPoints.pop();
+      renderDrawPreview();
+    });
+
+    document.getElementById('btn-finish-draw')?.addEventListener('click', () => {
+      if (drawnPoints.length < 3) {
+        alert('Clique em pelo menos 3 pontos no mapa para fechar a poligonal.');
+        return;
+      }
+      const meanLon = drawnPoints.reduce((a, p) => a + p.longitude, 0) / drawnPoints.length;
+      const autoZone = Math.floor((meanLon + 180) / 6) + 1;
+      const customName = `Levantamento Manual (${new Date().toLocaleTimeString('pt-BR')})`;
+      document.getElementById('custom-name').value = customName;
+      document.getElementById('custom-zone').value = String(autoZone);
+      const newProp = analyzeProperty({
+        slug: 'levantamento-manual',
+        name: customName,
+        sncr_code: 'LEVANTAMENTO-CAMPO',
+        matricula: 'Poligonal Desenhada no Mapa',
+        municipality: 'Brasil',
+        state_uf: 'BR',
+        owner_name: 'Proprietário',
+        rt_name: 'Eng. Responsável',
+        rt_crea: 'CREA-BR',
+        datum: 'SIRGAS 2000',
+        utm_zone: autoZone,
+        hemisphere: drawnPoints[0].latitude < 0 ? 'S' : 'N'
+      }, drawnPoints);
+      setDrawingMode(false);
+      drawPreviewLayer?.clearLayers();
+      renderProperty(newProp);
     });
 
     document.getElementById('btn-copy-memorial').addEventListener('click', async () => {

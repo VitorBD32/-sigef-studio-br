@@ -127,6 +127,12 @@ layout: null
               <input id="toggle-drag-map" type="checkbox" checked />
               <span data-i18n="map_drag_lbl">Arrastar vértices no mapa (atualiza Lat/Lon e todos os cálculos)</span>
             </label>
+            <div class="toolbar" style="margin:0;">
+              <button id="btn-draw-mode" class="btn" data-i18n="btn_draw">✏️ Desenhar Nova Área</button>
+              <button id="btn-undo-point" class="btn" style="display:none;" data-i18n="btn_undo">↩ Desfazer Ponto</button>
+              <button id="btn-finish-draw" class="btn btn-primary" style="display:none;" data-i18n="btn_finish">✓ Concluir Área</button>
+            </div>
+            <div id="map-cursor-coords" class="map-coord-hud">Lat: — | Lon: — | UTM: —</div>
           </div>
           <div id="map"></div>
         </section>

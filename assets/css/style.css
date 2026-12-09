@@ -178,6 +178,20 @@ body {
   cursor: grab;
 }
 
+.map-coord-hud {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--accent);
+  background: #090e14;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.25rem 0.55rem;
+}
+
+#map.drawing-mode {
+  cursor: crosshair;
+}
+
 .container {
   max-width: 1320px;
   margin: 0 auto;
