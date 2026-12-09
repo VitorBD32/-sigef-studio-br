@@ -244,7 +244,8 @@
       out_q_m3: 'Vazão de Pico (Método Racional)', out_q_l: 'Vazão em Litros/seg',
       lbl_pop: 'População Atendida (hab)', lbl_slope: 'Declividade da Rede (m/m)',
       out_san_q: 'Vazão de Projeto (Esgoto)', out_san_dn: 'Diâmetro Comercial (Manning)',
-      out_geo_slope: 'Declividade Máxima (Vértices)', out_geo_risk: 'Risco Geotécnico (NBR 11682)'
+      out_geo_slope: 'Declividade Máxima (Vértices)', out_geo_risk: 'Risco Geotécnico (NBR 11682)',
+      map_drag_lbl: 'Arrastar vértices no mapa (atualiza Lat/Lon e todos os cálculos)'
     },
     en: {
       brand_sub: 'Cartographic & Surveying Engineering · SIRGAS 2000 · INCRA/SIGEF',
@@ -292,7 +293,8 @@
       out_q_m3: 'Peak Flow (Rational Method)', out_q_l: 'Peak Flow (Liters/sec)',
       lbl_pop: 'Population Served', lbl_slope: 'Sewer Slope (m/m)',
       out_san_q: 'Design Flow (Sewage)', out_san_dn: 'Commercial Pipe (Manning)',
-      out_geo_slope: 'Max Slope (Vertices)', out_geo_risk: 'Geotechnical Risk (NBR 11682)'
+      out_geo_slope: 'Max Slope (Vertices)', out_geo_risk: 'Geotechnical Risk (NBR 11682)',
+      map_drag_lbl: 'Drag vertices on map (updates Lat/Lon and all calculations)'
     },
     es: {
       brand_sub: 'Ingeniería Cartográfica y Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
@@ -340,7 +342,8 @@
       out_q_m3: 'Caudal Pico (Método Racional)', out_q_l: 'Caudal (Litros/seg)',
       lbl_pop: 'Población Servida', lbl_slope: 'Pendiente Colector (m/m)',
       out_san_q: 'Caudal de Diseño', out_san_dn: 'Diámetro Comercial (Manning)',
-      out_geo_slope: 'Pendiente Máxima (Vértices)', out_geo_risk: 'Riesgo Geotécnico (NBR 11682)'
+      out_geo_slope: 'Pendiente Máxima (Vértices)', out_geo_risk: 'Riesgo Geotécnico (NBR 11682)',
+      map_drag_lbl: 'Arrastrar vértices en el mapa (actualiza Lat/Lon y cálculos)'
     }
   };
 
@@ -538,7 +541,7 @@
     document.getElementById('out-geo-risk').innerHTML = geoRisk;
   }
 
-  function renderProperty(prop) {
+  function renderProperty(prop, options = {}) {
     if (!prop) return;
     activeProp = prop;
 
@@ -593,7 +596,7 @@
       btn.classList.toggle('active', btn.dataset.slug === prop.slug);
     });
 
-    // Atualizar mapa
+    // Atualizar mapa com vértices arrastáveis (se habilitado)
     if (map && prop.vertices.length > 0) {
       polygonLayer.clearLayers();
       markersLayer.clearLayers();
@@ -604,18 +607,50 @@
         fillOpacity: 0.22
       }).addTo(polygonLayer);
 
-      prop.vertices.forEach((v) => {
-        L.circleMarker([Number(v.latitude), Number(v.longitude)], {
-          radius: 6,
-          color: '#ffffff',
-          weight: 2,
-          fillColor: v.within_tolerance ? '#10b981' : '#ef4444',
-          fillOpacity: 1
+      const canDrag = document.getElementById('toggle-drag-map')?.checked !== false;
+
+      prop.vertices.forEach((v, vIdx) => {
+        const icon = L.divIcon({
+          className: 'vertex-div-icon',
+          html: `<div style="width:12px;height:12px;border-radius:50%;background:${v.within_tolerance ? '#10b981' : '#ef4444'};"></div>`,
+          iconSize: [16, 16],
+          iconAnchor: [8, 8]
+        });
+
+        const marker = L.marker([Number(v.latitude), Number(v.longitude)], {
+          icon,
+          draggable: canDrag
         })
-          .bindPopup(`<strong>${v.code}</strong><br>E: ${v.easting} | N: ${v.northing}<br>σh: ${v.sigma_h}m (${v.limit_type})<br>${v.confrontante}`)
+          .bindPopup(`<strong>${escapeHtml(v.code)}</strong><br>Lat: ${Number(v.latitude).toFixed(6)} | Lon: ${Number(v.longitude).toFixed(6)}<br>E: ${v.easting} | N: ${v.northing}<br>σh: ${v.sigma_h}m (${escapeHtml(v.limit_type)})<br>${escapeHtml(v.confrontante)}`)
           .addTo(markersLayer);
+
+        if (canDrag) {
+          marker.on('drag', (evt) => {
+            const pos = evt.target.getLatLng();
+            latlngs[vIdx] = [pos.lat, pos.lng];
+            poly.setLatLngs(latlngs);
+          });
+
+          marker.on('dragend', (evt) => {
+            const pos = evt.target.getLatLng();
+            const updatedVertices = activeProp.vertices.map((item, idx) =>
+              idx === vIdx
+                ? { ...item, latitude: Number(pos.lat.toFixed(6)), longitude: Number(pos.lng.toFixed(6)) }
+                : item
+            );
+            const updatedProp = analyzeProperty({
+              ...activeProp,
+              name: document.getElementById('custom-name').value || activeProp.name,
+              utm_zone: Number(document.getElementById('custom-zone').value) || activeProp.utm_zone
+            }, updatedVertices);
+            renderProperty(updatedProp, { skipFitBounds: true });
+          });
+        }
       });
-      map.fitBounds(poly.getBounds(), { padding: [30, 30] });
+
+      if (!options.skipFitBounds) {
+        map.fitBounds(poly.getBounds(), { padding: [30, 30] });
+      }
     }
   }
 
@@ -752,6 +787,10 @@
     }
     ['eng-swell', 'eng-traffic-n', 'eng-cbr', 'eng-occ', 'eng-floors', 'eng-c', 'eng-rain', 'eng-pop', 'eng-slope'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', () => updateMultiEngineering(activeProp));
+    });
+
+    document.getElementById('toggle-drag-map')?.addEventListener('change', () => {
+      if (activeProp) renderProperty(activeProp, { skipFitBounds: true });
     });
 
     document.getElementById('btn-copy-memorial').addEventListener('click', async () => {
