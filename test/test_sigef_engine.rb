@@ -73,4 +73,21 @@ class TestSigefEngine < Minitest::Test
     refute result[:sigef_compliant]
     assert_match(/M-01/, result[:issues].first)
   end
+
+  def test_sgl_area_and_vertex_method_compatibility
+    verts = [
+      { latitude: -21.1700, longitude: -47.8100, altitude: 540.0 },
+      { latitude: -21.1700, longitude: -47.8090, altitude: 540.0 },
+      { latitude: -21.1710, longitude: -47.8090, altitude: 540.0 },
+      { latitude: -21.1710, longitude: -47.8100, altitude: 540.0 }
+    ]
+    sgl = SigefEngine.compute_sgl_metrics(verts)
+    assert sgl[:area_ha] > 1.0
+    refute sgl[:exceeds_50km]
+
+    assert SigefEngine.valid_vertex_method?('B6A-M-0001', 'PG1')
+    refute SigefEngine.valid_vertex_method?('B6A-M-0001', 'PA1')
+    assert SigefEngine.valid_vertex_method?('B6A-V-0001', 'PA1')
+    refute SigefEngine.valid_vertex_method?('B6A-V-0001', 'PG1')
+  end
 end

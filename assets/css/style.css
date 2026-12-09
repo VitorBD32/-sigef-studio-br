@@ -192,6 +192,37 @@ body {
   cursor: crosshair;
 }
 
+.c3d-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .c3d-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.c3d-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #070c12;
+  cursor: grab;
+}
+
+.normative-box {
+  margin-top: 0.75rem;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.82rem;
+  color: #bae6fd;
+}
+
 .container {
   max-width: 1320px;
   margin: 0 auto;

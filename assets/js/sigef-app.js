@@ -7,10 +7,60 @@
   const UTM_K0 = 0.9996;
 
   const TOLERANCES = {
-    LA1: 0.50,
-    LN1: 3.00,
+    LA1: 0.50, LA2: 0.50, LA3: 0.50, LA4: 0.50, LA5: 0.50, LA6: 0.50, LA7: 0.50,
+    LN1: 3.00, LN2: 3.00, LN3: 3.00, LN4: 3.00, LN5: 3.00, LN6: 3.00,
     LI1: 7.50
   };
+
+  function geodeticToEcef(latDeg, lonDeg, h = 0) {
+    const lat = degToRad(latDeg);
+    const lon = degToRad(lonDeg);
+    const sinLat = Math.sin(lat);
+    const cosLat = Math.cos(lat);
+    const N = GRS80_A / Math.sqrt(1 - GRS80_E2 * sinLat * sinLat);
+    return {
+      x: (N + h) * cosLat * Math.cos(lon),
+      y: (N + h) * cosLat * Math.sin(lon),
+      z: (N * (1 - GRS80_E2) + h) * sinLat
+    };
+  }
+
+  function computeSglMetrics(vertices) {
+    if (!vertices || vertices.length < 3) return { area_m2: 0, area_ha: 0, exceeds_50km: false };
+    const n = vertices.length;
+    const lat0 = vertices.reduce((a, v) => a + Number(v.latitude), 0) / n;
+    const lon0 = vertices.reduce((a, v) => a + Number(v.longitude), 0) / n;
+    const h0 = vertices.reduce((a, v) => a + Number(v.altitude || 0), 0) / n;
+    const orig = geodeticToEcef(lat0, lon0, h0);
+    const phi0 = degToRad(lat0);
+    const lam0 = degToRad(lon0);
+    const sinP = Math.sin(phi0), cosP = Math.cos(phi0);
+    const sinL = Math.sin(lam0), cosL = Math.cos(lam0);
+
+    const enu = vertices.map((v) => {
+      const p = geodeticToEcef(Number(v.latitude), Number(v.longitude), Number(v.altitude || 0));
+      const dx = p.x - orig.x, dy = p.y - orig.y, dz = p.z - orig.z;
+      return {
+        e: -sinL * dx + cosL * dy,
+        n: -sinP * cosL * dx - sinP * sinL * dy + cosP * dz
+      };
+    });
+
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const p1 = enu[i];
+      const p2 = enu[(i + 1) % n];
+      sum += p1.e * p2.n - p2.e * p1.n;
+    }
+    const spanE = Math.max(...enu.map((p) => p.e)) - Math.min(...enu.map((p) => p.e));
+    const spanN = Math.max(...enu.map((p) => p.n)) - Math.min(...enu.map((p) => p.n));
+    const areaM2 = Number((Math.abs(sum) / 2).toFixed(2));
+    return {
+      area_m2: areaM2,
+      area_ha: Number((areaM2 / 10000).toFixed(4)),
+      exceeds_50km: spanE > 50000 || spanN > 50000
+    };
+  }
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -376,6 +426,7 @@
   let isDrawing = false;
   let drawnPoints = [];
   let drawPreviewLayer = null;
+  let offsetLayer = null;
 
   function initMap() {
     if (!window.L) return;
@@ -386,11 +437,27 @@
     const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Esri World Imagery'
     });
+    const incraSigef2026 = L.tileLayer.wms('https://geoportal.incra.gov.br/geoserver/wms', {
+      layers: 'geonode:sigef_geo',
+      format: 'image/png',
+      transparent: true,
+      attribution: 'INCRA GeoPortal 2026 (SIGEF)'
+    });
+    const funaiTi = L.tileLayer.wms('https://geoserver.funai.gov.br/geoserver/ows', {
+      layers: 'Funai:tis_poligonais',
+      format: 'image/png',
+      transparent: true,
+      attribution: 'FUNAI GeoServer'
+    });
     sat.addTo(map);
-    L.control.layers({ 'Satélite (Esri)': sat, 'Mapa (OSM)': osm }).addTo(map);
+    L.control.layers(
+      { 'Satélite (Esri)': sat, 'Mapa (OSM)': osm },
+      { 'INCRA SIGEF 2026 (GeoPortal)': incraSigef2026, 'FUNAI Terras Indígenas': funaiTi }
+    ).addTo(map);
     polygonLayer = L.layerGroup().addTo(map);
     markersLayer = L.layerGroup().addTo(map);
     drawPreviewLayer = L.layerGroup().addTo(map);
+    offsetLayer = L.layerGroup().addTo(map);
 
     map.on('mousemove', (e) => {
       const hud = document.getElementById('map-cursor-coords');
@@ -611,20 +678,54 @@
         : '<span class="status-badge status-ok">BAIXO (&lt;20%)</span>');
     document.getElementById('out-geo-slope').textContent = `${maxSlopePct.toFixed(2)} %`;
     document.getElementById('out-geo-risk').innerHTML = geoRisk;
+    if (window.Civil3DViewer) window.Civil3DViewer.update(prop);
   }
 
   function renderProperty(prop, options = {}) {
     if (!prop) return;
     activeProp = prop;
 
+    const sgl = computeSglMetrics(prop.vertices);
     document.getElementById('prop-title').textContent = `${prop.name} (${prop.municipality}/${prop.state_uf})`;
     document.getElementById('prop-subtitle').textContent = `${prop.sncr_code} · ${prop.matricula} · Fuso ${prop.utm_zone}${prop.hemisphere || 'S'} (${prop.datum || 'SIRGAS 2000'})`;
+    const sglEl = document.getElementById('m-area-sgl');
+    if (sglEl) sglEl.textContent = `${sgl.area_ha.toFixed(4)} ha`;
     document.getElementById('m-area-ha').textContent = `${Number(prop.area_ha).toFixed(4)} ha`;
     document.getElementById('m-area-alq').textContent = `${Number(prop.area_alqueire_sp).toFixed(4)} alq`;
     document.getElementById('m-perimeter').textContent = `${Number(prop.perimeter_m).toFixed(2)} m`;
     document.getElementById('m-status').innerHTML = prop.sigef_compliant
       ? `<span class="status-badge status-ok">${t('status_ok')}</span>`
       : `<span class="status-badge status-err">${t('status_err')}</span>`;
+
+    // Auditoria Pre-SIGEF (MT-GIR 2a Ed. / NTGIR 3a Ed.) + Nota de Prontidao
+    const normNotes = [];
+    let score = 100;
+    if (!prop.sigef_compliant) {
+      score -= 35;
+      normNotes.push('MT-GIR 2ª Ed. (Portaria 2.502/2022): Há vértices excedendo σh admissível (LA ≤ 0,50 m | LN ≤ 3,00 m | LI ≤ 7,50 m).');
+    }
+    if (sgl.exceeds_50km) {
+      score -= 15;
+      normNotes.push('ABNT / SGL: Poligonal ultrapassa envelope de 50 km × 50 km; verifique efeito de curvatura terrestre no plano local.');
+    }
+    if (prop.vertices.some((v) => Number(v.altitude || 0) <= 0)) {
+      score -= 10;
+      normNotes.push('NTGIR 3ª Ed.: Há vértice(s) com altitude elipsoidal (h) zerada ou negativa.');
+    }
+    if (hasSelfIntersection(prop.vertices)) {
+      score -= 30;
+      normNotes.push('Topologia SIGEF: Auto-interseção detectada — a planilha .ODS será rejeitada na validação geométrica.');
+    }
+    score = Math.max(0, score);
+    const scoreEl = document.getElementById('m-score');
+    if (scoreEl) scoreEl.textContent = `${score}/100`;
+    const normBox = document.getElementById('normative-box');
+    if (normBox) {
+      const diffSglUtm = Math.abs(sgl.area_ha - Number(prop.area_ha || 0));
+      normBox.innerHTML = normNotes.length > 0
+        ? `<strong>Assistente Normativo MT-GIR / NTGIR:</strong> ${escapeHtml(normNotes.join(' '))}`
+        : `<strong>Assistente Normativo MT-GIR / NTGIR (Pronto para SIGEF — ${score}/100):</strong> Área oficial SGL (${sgl.area_ha.toFixed(4)} ha) difere ${diffSglUtm.toFixed(4)} ha da projeção UTM (${Number(prop.area_ha).toFixed(4)} ha). Sem bloqueios de precisão ou topologia.`;
+    }
 
     const issuesEl = document.getElementById('issues-box');
     if (prop.issues && prop.issues.length > 0) {
@@ -812,16 +913,16 @@
           fileInput.value = '';
           return;
         }
-        const cleanName = file.name.replace(/\.(csv|txt|xlsx|xls)$/i, '');
-        const isExcel = /\.(xlsx|xls)$/i.test(file.name);
+        const cleanName = file.name.replace(/\.(csv|txt|xlsx|xls|ods)$/i, '');
+        const isSpreadsheet = /\.(xlsx|xls|ods)$/i.test(file.name);
         const reader = new FileReader();
         reader.onload = (evt) => {
           let content = '';
-          if (isExcel && window.XLSX) {
+          if (isSpreadsheet && window.XLSX) {
             const data = new Uint8Array(evt.target.result);
             const workbook = XLSX.read(data, { type: 'array' });
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            content = XLSX.utils.sheet_to_csv(firstSheet);
+            const targetName = workbook.SheetNames.find((s) => /perimetro/i.test(s)) || workbook.SheetNames[0];
+            content = XLSX.utils.sheet_to_csv(workbook.Sheets[targetName]);
           } else {
             content = String(evt.target.result || '');
           }
@@ -829,7 +930,7 @@
           document.getElementById('csv-input').value = content.trim();
           parseAndRecalculate(content);
         };
-        if (isExcel) {
+        if (isSpreadsheet) {
           reader.readAsArrayBuffer(file);
         } else {
           reader.readAsText(file, 'UTF-8');
@@ -920,6 +1021,95 @@
       if (!activeProp) return;
       downloadFile(`${activeProp.slug || 'imovel'}-memorial.txt`, activeProp.memorial_text, 'text/plain;charset=utf-8');
     });
+
+    // Gerador de Cartas de Anuencia (Confrontantes — pronto para Cartorio / gov.br)
+    document.getElementById('btn-export-anuencia')?.addEventListener('click', () => {
+      if (!activeProp) return;
+      const uniqueNeighbors = [...new Set(activeProp.vertices.map((v) => v.confrontante).filter(Boolean))];
+      const sgl = computeSglMetrics(activeProp.vertices);
+      const doc = uniqueNeighbors.map((neighbor, idx) => (
+        `====================================================================\n` +
+        `CARTA DE ANUÊNCIA E DECLARAÇÃO DE RESPEITO DE LIMITES (${idx + 1}/${uniqueNeighbors.length})\n` +
+        `====================================================================\n` +
+        `Confrontante: ${neighbor}\n` +
+        `Imóvel Georreferenciado: ${activeProp.name} | SNCR: ${activeProp.sncr_code}\n` +
+        `Matrícula: ${activeProp.matricula} | Município/UF: ${activeProp.municipality}/${activeProp.state_uf}\n` +
+        `Proprietário(a): ${activeProp.owner_name}\n` +
+        `Área Oficial (SGL/SIRGAS 2000): ${sgl.area_ha.toFixed(4)} ha | Perímetro: ${Number(activeProp.perimeter_m).toFixed(2)} m\n` +
+        `Responsável Técnico: ${activeProp.rt_name} (${activeProp.rt_crea})\n\n` +
+        `Declaro, para os devidos fins junto ao Cartório de Registro de Imóveis e ao INCRA/SIGEF, que reconheço e concordo com os limites, marcos e coordenadas SIRGAS 2000 descritos no memorial técnico do imóvel acima identificado, nada tendo a opor quanto à certificação e retificação de área.\n\n` +
+        `Local e Data: ${activeProp.municipality}/${activeProp.state_uf}, ____/____/______.\n\n` +
+        `_____________________________________________________\n` +
+        `Assinatura do Confrontante (ou Assinatura Eletrônica gov.br)\n` +
+        `CPF/CNPJ: _________________________\n\n`
+      )).join('\n');
+      downloadFile(`${activeProp.slug || 'imovel'}-cartas-anuencia.txt`, doc, 'text/plain;charset=utf-8');
+    });
+
+    // Exportacao Oficial Planilha .ODS (2 abas: identificacao + perimetro_1)
+    document.getElementById('btn-export-ods')?.addEventListener('click', () => {
+      if (!activeProp || !window.XLSX) return;
+      const sgl = computeSglMetrics(activeProp.vertices);
+      const wb = XLSX.utils.book_new();
+      const wsId = XLSX.utils.aoa_to_sheet([
+        ['CAMPO', 'VALOR'],
+        ['Natureza do Serviço', 'Particular — Georreferenciamento (Lei 10.267/2001)'],
+        ['Denominação do Imóvel', activeProp.name],
+        ['Código INCRA / SNCR', activeProp.sncr_code],
+        ['Matrícula', activeProp.matricula],
+        ['Município / UF', `${activeProp.municipality}/${activeProp.state_uf}`],
+        ['Proprietário / Detentor', activeProp.owner_name],
+        ['Responsável Técnico', `${activeProp.rt_name} (${activeProp.rt_crea})`],
+        ['Sistema Geodésico', 'SIRGAS 2000 (SGL — NTGIR 3ª Ed.)'],
+        ['Área Oficial SGL (ha)', sgl.area_ha]
+      ]);
+      const perimRows = [
+        ['Vértice', 'Longitude', 'Sigma_Lon (m)', 'Latitude', 'Sigma_Lat (m)', 'Altitude (m)', 'Sigma_h (m)', 'Método', 'Limite', 'Confrontante']
+      ];
+      activeProp.vertices.forEach((v) => {
+        const method = /-V-|^V-/i.test(v.code) ? 'PA1' : 'PG1';
+        perimRows.push([
+          sanitizeCsvCell(v.code), v.longitude, v.sigma_x, v.latitude, v.sigma_y,
+          v.altitude, v.sigma_h, method, sanitizeCsvCell(v.limit_type), sanitizeCsvCell(v.confrontante)
+        ]);
+      });
+      const wsPerim = XLSX.utils.aoa_to_sheet(perimRows);
+      XLSX.utils.book_append_sheet(wb, wsId, 'identificacao');
+      XLSX.utils.book_append_sheet(wb, wsPerim, 'perimetro_1');
+      XLSX.writeFile(wb, `${activeProp.slug || 'imovel'}-sigef.ods`, { bookType: 'ods' });
+    });
+
+    // Construtor de Paralela / Offset PA1 (Civil 3D) no Mapa
+    document.getElementById('btn-apply-offset')?.addEventListener('click', () => {
+      if (!activeProp || !map || !offsetLayer || activeProp.vertices.length < 3) return;
+      const offsetM = parseFloat(document.getElementById('c3d-offset-m')?.value || '15');
+      const degPerMeter = 1 / 111320;
+      const verts = activeProp.vertices;
+      const meanLat = verts.reduce((a, v) => a + Number(v.latitude), 0) / verts.length;
+      const meanLon = verts.reduce((a, v) => a + Number(v.longitude), 0) / verts.length;
+      const cosLat = Math.cos(degToRad(meanLat));
+
+      const offsetLatLngs = verts.map((v) => {
+        const dy = Number(v.latitude) - meanLat;
+        const dx = (Number(v.longitude) - meanLon) * cosLat;
+        const len = Math.hypot(dx, dy) || 1;
+        const shiftLat = (dy / len) * offsetM * degPerMeter;
+        const shiftLon = ((dx / len) * offsetM * degPerMeter) / cosLat;
+        return [Number(v.latitude) - shiftLat, Number(v.longitude) - shiftLon];
+      });
+
+      offsetLayer.clearLayers();
+      L.polygon(offsetLatLngs, {
+        color: '#f59e0b',
+        weight: 2.5,
+        dashArray: '8,5',
+        fillOpacity: 0.08
+      }).bindPopup(`<strong>Faixa Paralela PA1 (Offset ${offsetM}m)</strong><br>Gerada para Faixa de Domínio / APP`).addTo(offsetLayer);
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     document.getElementById('btn-export-csv').addEventListener('click', () => {
       if (!activeProp) return;

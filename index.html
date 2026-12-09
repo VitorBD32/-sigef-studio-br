@@ -6,7 +6,8 @@ layout: null
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://geoportal.incra.gov.br https://geoserver.funai.gov.br; connect-src 'self';" />
+  <link rel="manifest" href="{{ '/manifest.json' | relative_url }}" />
   <title>{{ site.title }} — Georreferenciamento INCRA/SIGEF &amp; SIRGAS 2000</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}" />
@@ -80,8 +81,8 @@ layout: null
             <code>CODIGO,LAT,LON,ALT,SIGMA_X,SIGMA_Y,TIPO(LA1/LN1/LI1),CONFRONTANTE</code>
           </p>
           <div class="file-upload-row">
-            <label for="csv-file-input" class="file-upload-label" data-i18n="btn_upload">📂 Importar .CSV ou .XLSX</label>
-            <input id="csv-file-input" type="file" accept=".csv,.txt,.xlsx,.xls" style="display:none;" />
+            <label for="csv-file-input" class="file-upload-label" data-i18n="btn_upload">📂 Importar .CSV, .XLSX ou .ODS</label>
+            <input id="csv-file-input" type="file" accept=".csv,.txt,.xlsx,.xls,.ods" style="display:none;" />
           </div>
           <div class="form-grid">
             <div>
@@ -115,13 +116,16 @@ layout: null
           <p id="prop-subtitle" style="font-size:0.84rem;color:var(--muted);margin-top:-0.4rem;"></p>
 
           <div class="metrics-row">
-            <div class="metric-box"><span data-i18n="m_area_ha">Área (Hectares)</span><strong id="m-area-ha">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_area_sgl">Área Oficial SGL (NTGIR 3ª)</span><strong id="m-area-sgl">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_area_ha">Área UTM (Hectares)</span><strong id="m-area-ha">-</strong></div>
             <div class="metric-box"><span data-i18n="m_area_alq">Área (Alqueire SP)</span><strong id="m-area-alq">-</strong></div>
             <div class="metric-box"><span data-i18n="m_perim">Perímetro</span><strong id="m-perimeter">-</strong></div>
+            <div class="metric-box"><span data-i18n="m_score">Nota Pré-SIGEF</span><strong id="m-score">-</strong></div>
             <div class="metric-box"><span data-i18n="m_status">Status INCRA/SIGEF</span><div id="m-status">-</div></div>
           </div>
 
           <div id="issues-box"></div>
+          <div id="normative-box" class="normative-box"></div>
           <div class="map-controls">
             <label class="map-toggle">
               <input id="toggle-drag-map" type="checkbox" checked />
@@ -135,6 +139,29 @@ layout: null
             <div id="map-cursor-coords" class="map-coord-hud">Lat: — | Lon: — | UTM: —</div>
           </div>
           <div id="map"></div>
+        </section>
+
+        <section class="panel">
+          <h3>
+            <span>Visualizador Civil 3D Web (Superfície TIN 3D · Perfil Longitudinal · Paralela PA1)</span>
+          </h3>
+          <div class="form-grid">
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);">Exagero Vertical 3D (1x–15x)</label>
+              <input id="c3d-exag" type="range" min="1" max="15" step="1" value="6" />
+            </div>
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);">Faixa de Domínio / Offset PA1 (metros)</label>
+              <div style="display:flex;gap:0.4rem;">
+                <input id="c3d-offset-m" type="number" min="1" max="200" step="1" value="15" />
+                <button id="btn-apply-offset" class="btn btn-primary" style="white-space:nowrap;">Gerar PA1</button>
+              </div>
+            </div>
+          </div>
+          <div class="c3d-grid">
+            <canvas id="canvas-3d-terrain" class="c3d-canvas" width="540" height="300"></canvas>
+            <canvas id="canvas-profile-2d" class="c3d-canvas" width="540" height="300"></canvas>
+          </div>
         </section>
 
         <section class="panel">
@@ -296,8 +323,10 @@ layout: null
             <span class="toolbar" style="margin:0;">
               <button id="btn-copy-memorial" class="btn" data-i18n="btn_copy">Copiar Memorial</button>
               <button id="btn-export-memorial" class="btn" data-i18n="btn_txt">Baixar .TXT</button>
-              <button id="btn-export-csv" class="btn" data-i18n="btn_csv">Planilha SIGEF .CSV</button>
-              <button id="btn-export-geojson" class="btn btn-primary" data-i18n="btn_geojson">Exportar GeoJSON</button>
+              <button id="btn-export-anuencia" class="btn">Carta de Anuência</button>
+              <button id="btn-export-ods" class="btn btn-primary">Planilha SIGEF .ODS</button>
+              <button id="btn-export-csv" class="btn" data-i18n="btn_csv">Planilha .CSV</button>
+              <button id="btn-export-geojson" class="btn" data-i18n="btn_geojson">GeoJSON</button>
             </span>
           </h3>
           <div id="memorial-output" class="memorial-box"></div>
@@ -315,6 +344,7 @@ layout: null
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="{{ '/assets/js/civil3d-viewer.js' | relative_url }}"></script>
   <script src="{{ '/assets/js/sigef-app.js' | relative_url }}"></script>
 </body>
 </html>

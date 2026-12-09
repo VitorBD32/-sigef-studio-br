@@ -8,12 +8,26 @@ module SigefEngine
   GRS80_EP2 = GRS80_E2 / (1.0 - GRS80_E2)
   UTM_K0 = 0.9996
 
-  # Tolerancias INCRA SIGEF (Manual Tecnico de Posicionamento, 2a ed.)
+  # Tolerancias INCRA SIGEF (MT-GIR 2a Edicao — Portaria 2.502/2022)
   SIGEF_LIMIT_TOLERANCES = {
-    'LA1' => { label: 'Limite Artificial (cerca, muro, estrada)', max_sigma_m: 0.50 },
-    'LN1' => { label: 'Limite Natural (rio, corrego, crista)', max_sigma_m: 3.00 },
+    'LA1' => { label: 'Limite Artificial — Cerca', max_sigma_m: 0.50 },
+    'LA2' => { label: 'Limite Artificial — Muro', max_sigma_m: 0.50 },
+    'LA3' => { label: 'Limite Artificial — Estrada', max_sigma_m: 0.50 },
+    'LA4' => { label: 'Limite Artificial — Vala', max_sigma_m: 0.50 },
+    'LA5' => { label: 'Limite Artificial — Canal', max_sigma_m: 0.50 },
+    'LA6' => { label: 'Limite Artificial — Linha Ideal', max_sigma_m: 0.50 },
+    'LA7' => { label: 'Limite Artificial — Nao Tipificado', max_sigma_m: 0.50 },
+    'LN1' => { label: 'Limite Natural — Corpo dAgua', max_sigma_m: 3.00 },
+    'LN2' => { label: 'Limite Natural — Linha de Cumeada', max_sigma_m: 3.00 },
+    'LN3' => { label: 'Limite Natural — Grota', max_sigma_m: 3.00 },
+    'LN4' => { label: 'Limite Natural — Crista de Encosta', max_sigma_m: 3.00 },
+    'LN5' => { label: 'Limite Natural — Pe de Encosta', max_sigma_m: 3.00 },
+    'LN6' => { label: 'Limite Natural — Nao Tipificado', max_sigma_m: 3.00 },
     'LI1' => { label: 'Limite Inacessivel', max_sigma_m: 7.50 }
   }.freeze
+
+  DIRECT_METHODS = %w[PG1 PG2 PG3 PG4 PG5 PG6 PG7 PG8 PG9 PT1 PT2 PT3 PT4 PT5 PT6 PT7 PT8].freeze
+  INDIRECT_METHODS = %w[PA1 PA2 PA3 PS1 PS2].freeze
 
   module_function
 
@@ -112,6 +126,82 @@ module SigefEngine
       limit_type: v1[:limit_type],
       confrontante: v1[:confrontante]
     }
+  end
+
+  # Converte (lat, lon, h) SIRGAS 2000 para Cartesianas Geocentricas (X, Y, Z)
+  def geodetic_to_ecef(lat_deg, lon_deg, h_m = 0.0)
+    lat = deg_to_rad(lat_deg)
+    lon = deg_to_rad(lon_deg)
+    sin_lat = Math.sin(lat)
+    cos_lat = Math.cos(lat)
+    n_rad = GRS80_A / Math.sqrt(1.0 - GRS80_E2 * sin_lat**2)
+
+    {
+      x: (n_rad + h_m) * cos_lat * Math.cos(lon),
+      y: (n_rad + h_m) * cos_lat * Math.sin(lon),
+      z: (n_rad * (1.0 - GRS80_E2) + h_m) * sin_lat
+    }
+  end
+
+  # Sistema Geodesico Local (SGL — NTGIR 3a Edicao INCRA): area exata sem deformacao UTM
+  def compute_sgl_metrics(vertices)
+    return { area_m2: 0.0, area_ha: 0.0, perimeter_m: 0.0, exceeds_50km: false } if vertices.size < 3
+
+    lat0 = vertices.sum { |v| v[:latitude].to_f } / vertices.size
+    lon0 = vertices.sum { |v| v[:longitude].to_f } / vertices.size
+    h0 = vertices.sum { |v| v[:altitude].to_f } / vertices.size
+    origin = geodetic_to_ecef(lat0, lon0, h0)
+
+    phi0 = deg_to_rad(lat0)
+    lam0 = deg_to_rad(lon0)
+    sin_p = Math.sin(phi0)
+    cos_p = Math.cos(phi0)
+    sin_l = Math.sin(lam0)
+    cos_l = Math.cos(lam0)
+
+    enu = vertices.map do |v|
+      p = geodetic_to_ecef(v[:latitude].to_f, v[:longitude].to_f, v[:altitude].to_f)
+      dx = p[:x] - origin[:x]
+      dy = p[:y] - origin[:y]
+      dz = p[:z] - origin[:z]
+      {
+        e: -sin_l * dx + cos_l * dy,
+        n: -sin_p * cos_l * dx - sin_p * sin_l * dy + cos_p * dz,
+        u: cos_p * cos_l * dx + cos_p * sin_l * dy + sin_p * dz
+      }
+    end
+
+    sum = 0.0
+    perim = 0.0
+    enu.each_with_index do |p1, idx|
+      p2 = enu[(idx + 1) % enu.size]
+      sum += (p1[:e] * p2[:n]) - (p2[:e] * p1[:n])
+      perim += Math.hypot(p2[:e] - p1[:e], p2[:n] - p1[:n])
+    end
+
+    span_e = enu.map { |p| p[:e] }.max - enu.map { |p| p[:e] }.min
+    span_n = enu.map { |p| p[:n] }.max - enu.map { |p| p[:n] }.min
+    area_m2 = (sum.abs / 2.0).round(2)
+
+    {
+      area_m2: area_m2,
+      area_ha: (area_m2 / 10_000.0).round(4),
+      perimeter_m: perim.round(2),
+      exceeds_50km: span_e > 50_000.0 || span_n > 50_000.0
+    }
+  end
+
+  # Valida compatibilidade Vertice (M/P/V) vs Metodo (PG/PT/PA/PS) segundo MT-GIR 2a Ed.
+  def valid_vertex_method?(code, method_code)
+    return true if method_code.nil? || method_code.to_s.strip.empty?
+
+    m = method_code.to_s.upcase
+    c = code.to_s.upcase
+    if c.include?('-V-') || c.start_with?('V-')
+      INDIRECT_METHODS.include?(m)
+    else
+      DIRECT_METHODS.include?(m)
+    end
   end
 
   # Area pelo metodo de Gauss (Shoelace) em coordenadas UTM (m2, ha, alqueire paulista)

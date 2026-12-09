@@ -1,0 +1,9 @@
+{
+  "name": "SIGEF Studio BR — Engenharia Cartográfica, Civil e Ambiental",
+  "short_name": "SIGEF Studio BR",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1117",
+  "theme_color": "#10b981",
+  "description": "Plataforma Local-First de Georreferenciamento (SGL / SIRGAS 2000), Auditoria Pré-SIGEF, Visualizador Civil 3D e Suíte Multi-Engenharia."
+}
