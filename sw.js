@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sigef-studio-br-v10';
+const CACHE_NAME = 'sigef-studio-br-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -22,9 +22,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-First: sempre busca a versao mais recente online e usa cache apenas offline
+// Network-First apenas para mesma origem (nao intercepta tiles WebGL/CORS externos)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {

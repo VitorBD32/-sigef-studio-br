@@ -39,8 +39,8 @@
       maxPitch: 85,
       maxZoom: 22,
       center,
-      zoom: 15.5,
-      pitch: 65,
+      zoom: 15.2,
+      pitch: 62,
       bearing: -20,
       style: {
         version: 8,
@@ -49,7 +49,7 @@
             type: 'raster',
             tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
             tileSize: 256,
-            maxzoom: 19,
+            maxzoom: 18,
             attribution: 'Esri World Imagery'
           },
           awsTerrain: {
@@ -57,11 +57,16 @@
             tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
             encoding: 'terrarium',
             tileSize: 256,
-            maxzoom: 15,
+            maxzoom: 14,
             attribution: 'AWS Open Data Terrain Tiles'
           }
         },
         layers: [
+          {
+            id: 'bg-sky',
+            type: 'background',
+            paint: { 'background-color': '#0b192c' }
+          },
           {
             id: 'satellite-layer',
             type: 'raster',
@@ -69,11 +74,7 @@
             minzoom: 0,
             maxzoom: 22
           }
-        ],
-        terrain: {
-          source: 'awsTerrain',
-          exaggeration: 1.8
-        }
+        ]
       }
     });
 
@@ -82,6 +83,13 @@
 
     map3d.on('load', () => {
       map3dReady = true;
+      map3d.resize();
+
+      // Ativa relevo 3D real AWS Terrarium apos o mapa base carregar
+      try {
+        map3d.setTerrain({ source: 'awsTerrain', exaggeration: 1.6 });
+      } catch (_e) { /* fallback para 3D inclinado sem DEM se WebGL limitar */ }
+
       map3d.addSource('sigef-parcel', {
         type: 'geojson',
         data: buildGeoJson(pendingProp || prop)
@@ -92,7 +100,7 @@
         source: 'sigef-parcel',
         paint: {
           'fill-color': '#10b981',
-          'fill-opacity': 0.25
+          'fill-opacity': 0.24
         }
       });
       map3d.addLayer({
@@ -106,6 +114,13 @@
       });
       if (pendingProp) updateParcel(pendingProp, true);
     });
+
+    map3d.on('error', (e) => {
+      // Se tiles de terreno falharem por rede/WebGL, desativa terrain para manter satelite 3D visivel
+      if (e && e.sourceId === 'awsTerrain') {
+        try { map3d.setTerrain(null); } catch (_err) { /* ignore */ }
+      }
+    });
   }
 
   function updateParcel(prop, fly = false) {
@@ -116,8 +131,8 @@
     if (fly) {
       map3d.flyTo({
         center: centroidOf(prop),
-        zoom: 15.8,
-        pitch: 65,
+        zoom: 15.5,
+        pitch: 62,
         bearing: -20,
         duration: 1200
       });
@@ -129,8 +144,8 @@
     if (!map3d || !target || !target.vertices || target.vertices.length === 0) return;
     map3d.flyTo({
       center: centroidOf(target),
-      zoom: 20.8,
-      pitch: 82,
+      zoom: 20.5,
+      pitch: 78,
       bearing: 25,
       duration: 1800
     });
@@ -140,10 +155,12 @@
     open(prop) {
       pendingProp = prop;
       if (!map3d) {
-        initMap3D(prop);
+        setTimeout(() => initMap3D(prop), 60);
       } else {
-        map3d.resize();
-        updateParcel(prop, true);
+        setTimeout(() => {
+          map3d.resize();
+          updateParcel(prop, true);
+        }, 60);
       }
     },
     update(prop) {
