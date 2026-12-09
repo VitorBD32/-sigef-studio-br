@@ -313,6 +313,111 @@ layout: null
         </section>
 
         <section class="panel">
+          <h3 data-i18n="sec_doctoral">Inundação, Solos (Plantio &amp; Fundações) e Engenharia de Petróleo / Pós-Graduação</h3>
+          <div class="tab-bar" role="tablist">
+            <button class="tab-btn doc-tab-btn active" data-doctab="doctab-flood" data-i18n="dtab_flood">🌊 Análise de Inundação (2D/3D)</button>
+            <button class="tab-btn doc-tab-btn" data-doctab="doctab-soil" data-i18n="dtab_soil">🌱 Solo: Plantio &amp; Fundações</button>
+            <button class="tab-btn doc-tab-btn" data-doctab="doctab-petro" data-i18n="dtab_petro">🛢️ Petróleo &amp; Geomecânica (PhD)</button>
+          </div>
+
+          <div id="doctab-flood" class="tab-pane doc-tab-pane active">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_flood_wl">Cota de Cheia / Nível d'Água (m)</label>
+                <input id="flood-wl" type="number" step="0.5" value="539.5" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_flood_rain">Chuva Extrema (mm)</label>
+                <input id="flood-rain" type="number" step="5" min="0" max="500" value="120" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_flood_cn">Curve Number (SCS-CN: 30–98)</label>
+                <input id="flood-cn" type="number" step="1" min="30" max="98" value="78" />
+              </div>
+            </div>
+            <label class="map-toggle" style="margin-bottom:0.6rem;">
+              <input id="flood-show-3d" type="checkbox" checked />
+              <span data-i18n="lbl_flood_3d">Exibir lâmina de inundação no Mapa e no Visualizador 3D</span>
+            </label>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_flood_area">Área / Fração Inundada</span><strong id="out-flood-area">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_flood_depth">Lâmina Máx. &amp; Volume</span><strong id="out-flood-depth">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_flood_scs">Escoamento SCS-CN</span><strong id="out-flood-scs">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_flood_risk">Risco de Inundação</span><div id="out-flood-risk">-</div></div>
+            </div>
+          </div>
+
+          <div id="doctab-soil" class="tab-pane doc-tab-pane">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_soil_type">Textura / Característica do Solo</label>
+                <select id="soil-type">
+                  <option value="arenoso">Arenoso (Quartzarenito / Neossolo)</option>
+                  <option value="franco" selected>Franco-Arenoso / Equilibrado</option>
+                  <option value="argiloso">Argiloso (Latossolo / Nitossolo)</option>
+                  <option value="siltoso">Siltoso (Cambissolo — Erodível)</option>
+                  <option value="lateritico">Laterítico Compacto</option>
+                  <option value="turfoso">Turfoso / Orgânico Úmido (Várzea)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_soil_moist">Umidade do Solo (%)</label>
+                <input id="soil-moist" type="number" step="1" min="1" max="95" value="22" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_soil_ph">pH do Solo (H₂O)</label>
+                <input id="soil-ph" type="number" step="0.1" min="3.0" max="9.5" value="5.4" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_soil_v1">Saturação por Bases V₁ (%)</label>
+                <input id="soil-v1" type="number" step="1" min="5" max="95" value="42" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_soil_spt">Sondagem N_SPT (golpes)</label>
+                <input id="soil-spt" type="number" step="1" min="1" max="60" value="12" />
+              </div>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_soil_bear">Tensão Admissível (σ_adm)</span><strong id="out-soil-bear">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_soil_found">Fundação &amp; Liquefação</span><div id="out-soil-found">-</div></div>
+              <div class="metric-box"><span data-i18n="out_soil_lime">Calagem &amp; Água Disponível (CAD)</span><strong id="out-soil-lime">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_soil_crops">Aptidão de Plantio</span><strong id="out-soil-crops" style="font-size:0.86rem;">-</strong></div>
+            </div>
+          </div>
+
+          <div id="doctab-petro" class="tab-pane doc-tab-pane">
+            <div class="form-grid">
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_petro_h">Espessura Net Pay h (m)</label>
+                <input id="petro-h" type="number" step="1" min="1" max="500" value="25" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_petro_phi">Porosidade Efetiva φ (%)</label>
+                <input id="petro-phi" type="number" step="0.5" min="1" max="45" value="22" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_petro_k">Permeabilidade k (mD)</label>
+                <input id="petro-k" type="number" step="10" min="0.1" max="10000" value="180" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_petro_sw">Saturação de Água Sw (%)</label>
+                <input id="petro-sw" type="number" step="1" min="2" max="95" value="25" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;color:var(--muted);" data-i18n="lbl_petro_depth">Profundidade Reservatório (m)</label>
+                <input id="petro-depth" type="number" step="50" min="100" max="8000" value="2800" />
+              </div>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box"><span data-i18n="out_petro_ooip">Volume Original — OOIP (SPE)</span><strong id="out-petro-ooip">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_petro_pi">Índice Produtividade Darcy (J)</span><strong id="out-petro-pi">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_petro_pp">Pressão de Poros (P_p)</span><strong id="out-petro-pp">-</strong></div>
+              <div class="metric-box"><span data-i18n="out_petro_frac">Gradiente Fratura (Hubbert-Willis)</span><strong id="out-petro-frac">-</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
           <h3 data-i18n="sec_table">Planilha de Vértices, Azimutes e Tolerâncias (GRS80 / SIRGAS 2000)</h3>
           <div class="table-wrap">
             <table>

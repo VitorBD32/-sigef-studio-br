@@ -300,7 +300,16 @@
       out_san_q: 'Vazão de Projeto (Esgoto)', out_san_dn: 'Diâmetro Comercial (Manning)',
       out_geo_slope: 'Declividade Máxima (Vértices)', out_geo_risk: 'Risco Geotécnico (NBR 11682)',
       map_drag_lbl: 'Arrastar vértices no mapa (atualiza Lat/Lon e todos os cálculos)',
-      btn_draw: '✏️ Desenhar Nova Área', btn_undo: '↩ Desfazer Ponto', btn_finish: '✓ Concluir Área'
+      btn_draw: '✏️ Desenhar Nova Área', btn_undo: '↩ Desfazer Ponto', btn_finish: '✓ Concluir Área',
+      sec_doctoral: 'Inundação, Solos (Plantio & Fundações) e Engenharia de Petróleo / Pós-Graduação',
+      dtab_flood: '🌊 Análise de Inundação (2D/3D)', dtab_soil: '🌱 Solo: Plantio & Fundações', dtab_petro: '🛢️ Petróleo & Geomecânica (PhD)',
+      lbl_flood_wl: "Cota de Cheia / Nível d'Água (m)", lbl_flood_rain: 'Chuva Extrema (mm)', lbl_flood_cn: 'Curve Number (SCS-CN: 30–98)',
+      lbl_flood_3d: 'Exibir lâmina de inundação no Mapa e no Visualizador 3D',
+      out_flood_area: 'Área / Fração Inundada', out_flood_depth: 'Lâmina Máx. & Volume', out_flood_scs: 'Escoamento SCS-CN', out_flood_risk: 'Risco de Inundação',
+      lbl_soil_type: 'Textura / Característica do Solo', lbl_soil_moist: 'Umidade do Solo (%)', lbl_soil_ph: 'pH do Solo (H₂O)', lbl_soil_v1: 'Saturação por Bases V₁ (%)', lbl_soil_spt: 'Sondagem N_SPT (golpes)',
+      out_soil_bear: 'Tensão Admissível (σ_adm)', out_soil_found: 'Fundação & Liquefação', out_soil_lime: 'Calagem & Água Disponível (CAD)', out_soil_crops: 'Aptidão de Plantio',
+      lbl_petro_h: 'Espessura Net Pay h (m)', lbl_petro_phi: 'Porosidade Efetiva φ (%)', lbl_petro_k: 'Permeabilidade k (mD)', lbl_petro_sw: 'Saturação de Água Sw (%)', lbl_petro_depth: 'Profundidade Reservatório (m)',
+      out_petro_ooip: 'Volume Original — OOIP (SPE)', out_petro_pi: 'Índice Produtividade Darcy (J)', out_petro_pp: 'Pressão de Poros (P_p)', out_petro_frac: 'Gradiente Fratura (Hubbert-Willis)'
     },
     en: {
       brand_sub: 'Cartographic & Surveying Engineering · SIRGAS 2000 · INCRA/SIGEF',
@@ -354,7 +363,16 @@
       out_san_q: 'Design Flow (Sewage)', out_san_dn: 'Commercial Pipe (Manning)',
       out_geo_slope: 'Max Slope (Vertices)', out_geo_risk: 'Geotechnical Risk (NBR 11682)',
       map_drag_lbl: 'Drag vertices on map (updates Lat/Lon and all calculations)',
-      btn_draw: '✏️ Draw New Area', btn_undo: '↩ Undo Point', btn_finish: '✓ Finish Area'
+      btn_draw: '✏️ Draw New Area', btn_undo: '↩ Undo Point', btn_finish: '✓ Finish Area',
+      sec_doctoral: 'Flood Analysis, Soil (Agronomy & Foundations) & Petroleum Engineering / PhD',
+      dtab_flood: '🌊 Flood Analysis (2D/3D)', dtab_soil: '🌱 Soil: Agronomy & Foundations', dtab_petro: '🛢️ Petroleum & Geomechanics (PhD)',
+      lbl_flood_wl: 'Flood Water Elevation (m)', lbl_flood_rain: 'Extreme Rainfall (mm)', lbl_flood_cn: 'Curve Number (SCS-CN: 30–98)',
+      lbl_flood_3d: 'Display flood water plane on Map and 3D Viewer',
+      out_flood_area: 'Flooded Area / Fraction', out_flood_depth: 'Max Depth & Volume', out_flood_scs: 'SCS-CN Runoff', out_flood_risk: 'Flood Risk',
+      lbl_soil_type: 'Soil Texture / Type', lbl_soil_moist: 'Soil Moisture (%)', lbl_soil_ph: 'Soil pH (H₂O)', lbl_soil_v1: 'Base Saturation V₁ (%)', lbl_soil_spt: 'SPT Blow Count (N_SPT)',
+      out_soil_bear: 'Allowable Bearing (σ_adm)', out_soil_found: 'Foundation & Liquefaction', out_soil_lime: 'Liming & Water Holding (AWC)', out_soil_crops: 'Recommended Crops',
+      lbl_petro_h: 'Net Pay Thickness h (m)', lbl_petro_phi: 'Effective Porosity φ (%)', lbl_petro_k: 'Permeability k (mD)', lbl_petro_sw: 'Water Saturation Sw (%)', lbl_petro_depth: 'Reservoir Depth (m)',
+      out_petro_ooip: 'Original Oil In Place — OOIP', out_petro_pi: 'Darcy Productivity Index (J)', out_petro_pp: 'Pore Pressure (P_p)', out_petro_frac: 'Fracture Gradient (Hubbert-Willis)'
     },
     es: {
       brand_sub: 'Ingeniería Cartográfica y Agrimensura · SIRGAS 2000 · INCRA/SIGEF',
@@ -408,7 +426,16 @@
       out_san_q: 'Caudal de Diseño', out_san_dn: 'Diámetro Comercial (Manning)',
       out_geo_slope: 'Pendiente Máxima (Vértices)', out_geo_risk: 'Riesgo Geotécnico (NBR 11682)',
       map_drag_lbl: 'Arrastrar vértices en el mapa (actualiza Lat/Lon y cálculos)',
-      btn_draw: '✏️ Dibujar Nueva Área', btn_undo: '↩ Deshacer Punto', btn_finish: '✓ Finalizar Área'
+      btn_draw: '✏️ Dibujar Nueva Área', btn_undo: '↩ Deshacer Punto', btn_finish: '✓ Finalizar Área',
+      sec_doctoral: 'Inundación, Suelos (Cultivo y Cimentaciones) e Ingeniería Petrolera / Doctorado',
+      dtab_flood: '🌊 Análisis de Inundación (2D/3D)', dtab_soil: '🌱 Suelo: Cultivo y Cimentación', dtab_petro: '🛢️ Petróleo y Geomecánica (PhD)',
+      lbl_flood_wl: 'Cota de Inundación (m)', lbl_flood_rain: 'Lluvia Extrema (mm)', lbl_flood_cn: 'Curve Number (SCS-CN: 30–98)',
+      lbl_flood_3d: 'Mostrar lámina de agua en Mapa y Visor 3D',
+      out_flood_area: 'Área / Fracción Inundada', out_flood_depth: 'Lámina Máx. y Volumen', out_flood_scs: 'Escorrentía SCS-CN', out_flood_risk: 'Riesgo de Inundación',
+      lbl_soil_type: 'Textura / Tipo de Suelo', lbl_soil_moist: 'Humedad del Suelo (%)', lbl_soil_ph: 'pH del Suelo (H₂O)', lbl_soil_v1: 'Saturación de Bases V₁ (%)', lbl_soil_spt: 'Sondeo N_SPT (golpes)',
+      out_soil_bear: 'Tensión Admisible (σ_adm)', out_soil_found: 'Cimentación y Licuefacción', out_soil_lime: 'Encalado y Agua Disponible', out_soil_crops: 'Aptitud de Cultivo',
+      lbl_petro_h: 'Espesor Net Pay h (m)', lbl_petro_phi: 'Porosidad Efectiva φ (%)', lbl_petro_k: 'Permeabilidad k (mD)', lbl_petro_sw: 'Saturación de Agua Sw (%)', lbl_petro_depth: 'Profundidad Yacimiento (m)',
+      out_petro_ooip: 'Petróleo Original — OOIP', out_petro_pi: 'Índice Productividad Darcy (J)', out_petro_pp: 'Presión de Poros (P_p)', out_petro_frac: 'Gradiente Fractura (Hubbert-Willis)'
     }
   };
 
@@ -435,10 +462,20 @@
   let map = null;
   let polygonLayer = null;
   let markersLayer = null;
+  const SOIL_PROFILES = {
+    arenoso: { ctc: 4.5, cad: 60, coh: 0.80, crops: 'Amendoim, Mandioca, Citros, Eucalipto, Pastagem irrigada' },
+    franco: { ctc: 8.5, cad: 120, coh: 1.00, crops: 'Soja, Milho, Algodão, Café, Hortaliças' },
+    argiloso: { ctc: 12.0, cad: 165, coh: 1.15, crops: 'Soja, Cana-de-Açúcar, Milho Safrinha, Trigo, Café' },
+    siltoso: { ctc: 7.5, cad: 135, coh: 0.75, crops: 'Pastagem manejada, Silvicultura com terraceamento' },
+    lateritico: { ctc: 6.0, cad: 100, coh: 1.30, crops: 'Cana-de-Açúcar, Eucalipto, Soja (c/ correção P)' },
+    turfoso: { ctc: 22.0, cad: 220, coh: 0.35, crops: 'Arroz Irrigado ou Preservação (APP / Várzea)' }
+  };
+
   let isDrawing = false;
   let drawnPoints = [];
   let drawPreviewLayer = null;
   let offsetLayer = null;
+  let floodLayer = null;
 
   function initMap() {
     if (!window.L) return;
@@ -470,6 +507,7 @@
     markersLayer = L.layerGroup().addTo(map);
     drawPreviewLayer = L.layerGroup().addTo(map);
     offsetLayer = L.layerGroup().addTo(map);
+    floodLayer = L.layerGroup().addTo(map);
 
     map.on('mousemove', (e) => {
       const hud = document.getElementById('map-cursor-coords');
@@ -691,7 +729,124 @@
         : '<span class="status-badge status-ok">BAIXO (&lt;20%)</span>');
     document.getElementById('out-geo-slope').textContent = `${maxSlopePct.toFixed(2)} %`;
     document.getElementById('out-geo-risk').innerHTML = geoRisk;
+    updateDoctoralModules(prop);
     if (window.Civil3DViewer) window.Civil3DViewer.update(prop);
+  }
+
+  function updateDoctoralModules(prop) {
+    if (!prop || !prop.vertices || prop.vertices.length === 0) return;
+    const verts = prop.vertices;
+    const areaM2 = Number(prop.area_m2 || 0);
+    const selectedUnit = document.getElementById('area-unit-select')?.value || 'ha';
+
+    // 1. Inundacao (Cota de Cheia + SCS-CN)
+    const wlInput = document.getElementById('flood-wl');
+    const minAlt = Math.min(...verts.map((v) => Number(v.altitude || 0)));
+    const maxAlt = Math.max(...verts.map((v) => Number(v.altitude || 0)));
+    if (wlInput && !wlInput.dataset.userEdited) {
+      wlInput.value = ((minAlt + maxAlt) / 2).toFixed(1);
+    }
+    const wl = parseFloat(wlInput?.value || String(minAlt));
+    const fRain = Math.max(0, parseFloat(document.getElementById('flood-rain')?.value || '120'));
+    const fCn = Math.min(98, Math.max(30, parseFloat(document.getElementById('flood-cn')?.value || '78')));
+    const showFlood = document.getElementById('flood-show-3d')?.checked !== false;
+
+    const submerged = verts.filter((v) => Number(v.altitude || 0) < wl);
+    const ratio = submerged.length / verts.length;
+    const floodedM2 = areaM2 * ratio;
+    const maxDepth = submerged.length > 0 ? wl - Math.min(...submerged.map((v) => Number(v.altitude || 0))) : 0;
+    const meanDepth = submerged.length > 0
+      ? submerged.reduce((a, v) => a + (wl - Number(v.altitude || 0)), 0) / submerged.length
+      : 0;
+    const volM3 = floodedM2 * meanDepth;
+
+    const sMm = 25400.0 / fCn - 254.0;
+    const ia = 0.2 * sMm;
+    const scsQ = fRain > ia ? Math.pow(fRain - ia, 2) / (fRain + 0.8 * sMm) : 0;
+
+    const elFloodArea = document.getElementById('out-flood-area');
+    if (elFloodArea) elFloodArea.textContent = `${formatAreaFromM2(floodedM2, selectedUnit)} (${(ratio * 100).toFixed(0)}%)`;
+    const elFloodDepth = document.getElementById('out-flood-depth');
+    if (elFloodDepth) elFloodDepth.textContent = `${maxDepth.toFixed(2)} m · ${volM3.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} m³`;
+    const elFloodScs = document.getElementById('out-flood-scs');
+    if (elFloodScs) elFloodScs.textContent = `${scsQ.toFixed(1)} mm`;
+    const elFloodRisk = document.getElementById('out-flood-risk');
+    if (elFloodRisk) {
+      elFloodRisk.innerHTML = (ratio >= 0.5 || maxDepth >= 1.5)
+        ? '<span class="status-badge status-err">CRÍTICO (CHEIA SEVERA)</span>'
+        : (ratio > 0
+          ? '<span class="status-badge status-err">ALAGAMENTO PARCIAL</span>'
+          : '<span class="status-badge status-ok">SEGURO (ACIMA DA CHEIA)</span>');
+    }
+
+    if (floodLayer && map) {
+      floodLayer.clearLayers();
+      if (showFlood && submerged.length > 0) {
+        submerged.forEach((v) => {
+          const d = (wl - Number(v.altitude || 0)).toFixed(2);
+          L.circleMarker([Number(v.latitude), Number(v.longitude)], {
+            radius: 13, color: '#38bdf8', weight: 2, fillColor: '#0284c7', fillOpacity: 0.45
+          }).bindPopup(`<strong>🌊 Vértice Submerso: ${escapeHtml(v.code)}</strong><br>Lâmina d'água: ${d} m`).addTo(floodLayer);
+        });
+      }
+    }
+
+    // 2. Solo: Plantio Agricola & Fundacoes
+    const sKey = document.getElementById('soil-type')?.value || 'franco';
+    const prof = SOIL_PROFILES[sKey] || SOIL_PROFILES.franco;
+    const moist = Math.min(95, Math.max(1, parseFloat(document.getElementById('soil-moist')?.value || '22')));
+    const ph = Math.min(9.5, Math.max(3, parseFloat(document.getElementById('soil-ph')?.value || '5.4')));
+    const v1 = Math.min(95, Math.max(5, parseFloat(document.getElementById('soil-v1')?.value || '42')));
+    const spt = Math.min(60, Math.max(1, parseInt(document.getElementById('soil-spt')?.value || '12', 10)));
+
+    let liming = Math.max(0, ((70.0 - v1) * prof.ctc) / 100.0);
+    if (ph < 5.2) liming += 1.0;
+
+    const moistPen = moist > 30 ? Math.max(0.4, 1.0 - (moist - 30) * 0.012) : 1.0;
+    const bearKpa = 20.0 * spt * prof.coh * moistPen;
+    const liq = (sKey === 'arenoso' || sKey === 'siltoso') && moist >= 28 && spt <= 10;
+    let foundTxt = 'Sapata Isolada / Rasa';
+    if (sKey === 'turfoso' || bearKpa < 120 || liq) foundTxt = 'Estacas Profundas (Hélice/Raiz)';
+    else if (bearKpa < 220) foundTxt = 'Radier ou Sapata Corrida';
+
+    const elBear = document.getElementById('out-soil-bear');
+    if (elBear) elBear.textContent = `${bearKpa.toFixed(1)} kPa`;
+    const elFound = document.getElementById('out-soil-found');
+    if (elFound) {
+      elFound.innerHTML = liq
+        ? `<span class="status-badge status-err">LIQUEFAÇÃO · ${escapeHtml(foundTxt)}</span>`
+        : `<span class="status-badge status-ok">${escapeHtml(foundTxt)}</span>`;
+    }
+    const elLime = document.getElementById('out-soil-lime');
+    if (elLime) elLime.textContent = `${liming.toFixed(2)} t/ha · CAD ${prof.cad} mm/m`;
+    const elCrops = document.getElementById('out-soil-crops');
+    if (elCrops) elCrops.textContent = prof.crops;
+
+    // 3. Engenharia de Petroleo & Reservatorios (OOIP + Darcy + Geomecanica)
+    const netH = Math.max(0.1, parseFloat(document.getElementById('petro-h')?.value || '25'));
+    const phi = Math.min(0.45, Math.max(0.01, parseFloat(document.getElementById('petro-phi')?.value || '22') / 100.0));
+    const kMd = Math.max(0.01, parseFloat(document.getElementById('petro-k')?.value || '180'));
+    const sw = Math.min(0.95, Math.max(0.02, parseFloat(document.getElementById('petro-sw')?.value || '25') / 100.0));
+    const depth = Math.max(100, parseFloat(document.getElementById('petro-depth')?.value || '2800'));
+
+    const acres = areaM2 / 4046.8564224;
+    const hFt = netH * 3.28084;
+    const bo = 1.25;
+    const ooipStb = (7758.0 * acres * hFt * phi * (1.0 - sw)) / bo;
+    const ooipM3 = ooipStb * 0.1589873;
+    const piDarcy = (0.00708 * kMd * hFt) / (1.5 * bo * 7.5);
+    const ppMpa = depth * 0.0102;
+    const svMpa = depth * 0.0230;
+    const fracMpa = (svMpa - ppMpa) / 3.0 + ppMpa;
+
+    const elOoip = document.getElementById('out-petro-ooip');
+    if (elOoip) elOoip.textContent = `${(ooipStb / 1e6).toFixed(2)} MMbbl (${(ooipM3 / 1e3).toFixed(1)} mil m³)`;
+    const elPi = document.getElementById('out-petro-pi');
+    if (elPi) elPi.textContent = `${piDarcy.toFixed(2)} STB/d/psi`;
+    const elPp = document.getElementById('out-petro-pp');
+    if (elPp) elPp.textContent = `${ppMpa.toFixed(1)} MPa (${(ppMpa * 145.038).toFixed(0)} psi)`;
+    const elFrac = document.getElementById('out-petro-frac');
+    if (elFrac) elFrac.textContent = `${fracMpa.toFixed(1)} MPa (${(fracMpa * 145.038).toFixed(0)} psi)`;
   }
 
   const AREA_UNITS = {
@@ -977,10 +1132,10 @@
       if (activeProp) renderProperty(activeProp, { skipFitBounds: true });
     });
 
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
+    document.querySelectorAll('.tab-btn:not(.doc-tab-btn)').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn:not(.doc-tab-btn)').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane:not(.doc-tab-pane)').forEach((p) => p.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById(btn.dataset.tab)?.classList.add('active');
       });
@@ -995,6 +1150,30 @@
     }
     ['eng-swell', 'eng-traffic-n', 'eng-cbr', 'eng-occ', 'eng-floors', 'eng-c', 'eng-rain', 'eng-pop', 'eng-slope'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', () => updateMultiEngineering(activeProp));
+    });
+
+    document.querySelectorAll('.doc-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.doc-tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.doc-tab-pane').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.doctab)?.classList.add('active');
+      });
+    });
+
+    const floodWlEl = document.getElementById('flood-wl');
+    if (floodWlEl) {
+      floodWlEl.addEventListener('input', () => {
+        floodWlEl.dataset.userEdited = '1';
+        updateMultiEngineering(activeProp);
+      });
+    }
+    ['flood-rain', 'flood-cn', 'flood-show-3d', 'soil-type', 'soil-moist', 'soil-ph', 'soil-v1', 'soil-spt', 'petro-h', 'petro-phi', 'petro-k', 'petro-sw', 'petro-depth'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', () => updateMultiEngineering(activeProp));
+        el.addEventListener('change', () => updateMultiEngineering(activeProp));
+      }
     });
 
     document.getElementById('toggle-drag-map')?.addEventListener('change', () => {

@@ -24,14 +24,16 @@
     const verts = prop.vertices;
     const exag = parseFloat(document.getElementById('c3d-exag')?.value || '6');
     const grade = parseFloat(document.getElementById('eng-grade')?.value || '540');
+    const showFlood = document.getElementById('flood-show-3d')?.checked !== false;
+    const floodWl = parseFloat(document.getElementById('flood-wl')?.value || String(grade));
 
     const minE = Math.min(...verts.map((v) => v.easting));
     const maxE = Math.max(...verts.map((v) => v.easting));
     const minN = Math.min(...verts.map((v) => v.northing));
     const maxN = Math.max(...verts.map((v) => v.northing));
     const alts = verts.map((v) => Number(v.altitude || 0));
-    const minZ = Math.min(...alts, grade);
-    const maxZ = Math.max(...alts, grade);
+    const minZ = Math.min(...alts, grade, showFlood ? floodWl : grade);
+    const maxZ = Math.max(...alts, grade, showFlood ? floodWl : grade);
 
     const cx = (minE + maxE) / 2;
     const cy = (minN + maxN) / 2;
@@ -71,6 +73,19 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Plano 3D de Inundacao / Lamina d'Agua (azul translúcido)
+    if (showFlood && !Number.isNaN(floodWl)) {
+      const floodPts = verts.map((v) => project(v.easting, v.northing, floodWl));
+      ctx.beginPath();
+      floodPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.26)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
 
     // Centroide para triangulacao TIN (fan triangulation)
     const meanAlt = alts.reduce((a, b) => a + b, 0) / alts.length;
@@ -141,6 +156,8 @@
     const verts = prop.vertices;
     const segs = prop.segments || [];
     const grade = parseFloat(document.getElementById('eng-grade')?.value || '540');
+    const showFlood = document.getElementById('flood-show-3d')?.checked !== false;
+    const floodWl = parseFloat(document.getElementById('flood-wl')?.value || String(grade));
 
     // Distancias acumuladas (estacas) fechando o perimetro
     const stations = [];
@@ -158,7 +175,7 @@
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
 
-    const zVals = stations.map((s) => s.z).concat([grade]);
+    const zVals = stations.map((s) => s.z).concat([grade, showFlood ? floodWl : grade]);
     const minZ = Math.min(...zVals) - 2;
     const maxZ = Math.max(...zVals) + 2;
     const totalD = Math.max(accDist, 1);
@@ -206,6 +223,20 @@
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Linha de Cota de Inundacao (ciano solido com preenchimento azul)
+    if (showFlood && !Number.isNaN(floodWl)) {
+      const yFlood = toY(floodWl);
+      ctx.beginPath();
+      ctx.moveTo(padL, yFlood);
+      ctx.lineTo(w - padR, yFlood);
+      ctx.strokeStyle = '#0ea5e9';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '10px monospace';
+      ctx.fillText(`Cheia ${floodWl.toFixed(1)}m`, w - padR - 82, yFlood - 4);
+    }
 
     // Linha do Terreno Natural (verde)
     ctx.beginPath();
